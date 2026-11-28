@@ -125,10 +125,10 @@ always @(posedge clk) begin
                     OP_ADD: begin
                         wire [16:0] sum17 = {1'b0, reg[rb]} + {1'b0, reg[rc]}; // account for the overflow
                         if (ra != 4'd0) begin
-                            reg[ra] = sum17[15:0];
+                            reg[ra] <= sum17[15:0];
                         
-                        flag_c = sum17[16];
-                        flag_z = (sum17[15:0] == 16'h0000);
+                        flag_c <= sum17[16];
+                        flag_z <= (sum17[15:0] == 16'h0000);
 
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
