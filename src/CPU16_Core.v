@@ -76,7 +76,24 @@ always @(posedge clk) begin
         for (i = 0; i < REG_SIZE; i = i + 1) begin
             regs[i] <= {WORD_WIDTH{1'b0}};
         end
-    end 
+    end else begin
+        //logic
+        case (state)
+            //request instruction
+            STATE_FETCH_REQ: begin
+                if (en) begin
+                    mem_req <= 1'b1;
+                    mem_wq <= 1'b0;
+                    mem_addr <= pc;
+                    state <= STATE_FETCH_WAIT;
+                end
+            end
+            
+
+        endcase
+
+
+    end
 end
 
 
