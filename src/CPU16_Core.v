@@ -52,4 +52,32 @@ wire [3:0] rc = instr[RC_MSB:RC_LSB];
 wire[7:0] imm8 = instr[7:0]; //for instructions like ADDI
 wire[11:0] addr12 = instr[11:0]; // jump instructions
 
+//start logic fr
+always @(posedge clk) begin
+    //resets everything to default
+    if (!rst_n) begin
+        state <= STATE_FETCH_REQ;
+        flag_z <= 1'b0;
+        flag_c <= 1'b0;
+        
+        instr <= {WORD_WIDTH{1'b0}};
+        sp <= SP_START;
+        pc <= {WORD_WIDTH{1'b0}};
+
+        mem_req <= 1'b0;
+        mem_wq <= 1'b0;
+        mem_addr <= {WORD_WIDTH{1'b0}};
+        mem_wdata <= {WORD_WIDTH{1'b0}};
+
+        halt <= 1'b0;
+        out_sig <= 1'b0;
+        out_data <= {WORD_WDITH{1'b0}};
+
+        for (i = 0; i < REG_SIZE; i = i + 1) begin
+            regs[i] <= {WORD_WIDTH{1'b0}};
+        end
+    end 
+end
+
+
 endmodule
