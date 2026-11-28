@@ -164,7 +164,7 @@ always @(posedge clk) begin
                         flag_c <= sub17[16]; //1 means borrow
                         flag_z <= (sub17[15:0] == 16'h0000);
                         pc <= pc + 16'h0001;
-                        state <= STATE_FETCH_REQ:
+                        state <= STATE_FETCH_REQ;
                     end
                 endcase
             end
