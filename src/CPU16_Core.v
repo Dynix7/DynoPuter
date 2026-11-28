@@ -118,7 +118,21 @@ always @(posedge clk) begin
                             regs[ra] <= {8'd0, imm8}; // converts to 8 bit to 16 bit before
                         end
                         pc <= pc + 16'd1;
-                        state <= STATE_FETCH_WAIT;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    //adds, reg[ra] = reg[rb] + reg[rc]
+                    OP_ADD: begin
+                        wire [16:0] sum17 = {1'b0, reg[rb]} + {1'b0, reg[rc]}; // account for the overflow
+                        if (ra != 4'd0) begin
+                            reg[ra] = sum17[15:0];
+                        
+                        flag_c = sum17[16];
+                        flag_z = (sum17[15:0] == 16'h0000);
+
+                        pc <= pc + 16'd1;
+                        state <= STATE_FETCH_REQ;
+                        end
                     end
                 endcase
             end
