@@ -89,7 +89,14 @@ always @(posedge clk) begin
                 end
             end
             
-
+            STATE_FETCH_WAIT: begin
+                if (mem_ready) begin
+                    mem_req <= 1'b0;
+                    mem_wq <= 1'b0;
+                    instr <= mem_rdata;
+                    state <= STATE_EXEC;
+                end
+            end
         endcase
 
 
