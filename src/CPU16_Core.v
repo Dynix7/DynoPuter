@@ -24,7 +24,7 @@ module CPU16_Core(
 
 integer i; // for loops and stuff
 
-//state machine for cpu, mostly memory waiting wslop
+//state machine for cpu, mostly memory waiting slop
 localparam [2:0]
     STATE_FETCH_REQ = 3'd0,
     STATE_FETCH_WAIT = 3'd1,
