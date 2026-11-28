@@ -26,10 +26,10 @@ integer i; // for loops and stuff
 
 //state machine for cpu, mostly memory waiting slop
 localparam [2:0]
-    STATE_FETCH_REQ = 3'd0,
+    STATE_FETCH_REQ = 3'd0, //fetch operations
     STATE_FETCH_WAIT = 3'd1,
     STATE_EXEC = 3'd2,
-    STATE_MEM_REQ = 3'd3,
+    STATE_MEM_REQ = 3'd3, //memory operations
     STATE_MEM_WAIT = 3'd4,
     STATE_HALT = 3'd5;
 
@@ -96,6 +96,18 @@ always @(posedge clk) begin
                     instr <= mem_rdata;
                     state <= STATE_EXEC;
                 end
+            end
+
+            STATE_EXEC: begin
+                case (opcode)
+                    //does nothing moves to next instruction
+                    OP_NOP: begin 
+                        pc <= pc + 16'd1;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+
+                endcase
             end
         endcase
 
