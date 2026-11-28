@@ -38,7 +38,7 @@ reg flag_z; //zero flag
 reg flag_c; //carry flag
 
 reg [WORD_WIDTH-1:0] instr; // instruction finally
-reg [WORD_WIDTH-1:0] register;
+reg [WORD_WIDTH-1:0] regs [0:REG_SIZE-1];
 reg [WORD_WIDTH-1:0] sp; //stack pointer
 
 //Decoding the instruction
@@ -48,5 +48,8 @@ wire [3:0] sub_opcode = instr[RA_MSB:RA_LSB];
 wire [3:0] ra = instr[RA_MSB:RA_LSB];
 wire [3:0] rb = instr[RB_MSB:RB_LSB];
 wire [3:0] rc = instr[RC_MSB:RC_LSB];
+
+wire[7:0] imm8 = instr[7:0]; //for instructions like ADDI
+wire[11:0] addr12 = instr[11:0]; // jump instructions
 
 endmodule

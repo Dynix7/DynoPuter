@@ -52,6 +52,11 @@ localparam SUB_OP_MOV = 4'h4;
 localparam SUB_OP_CMP = 4'h5;
 localparam SUB_OP_OUT = 4'h6; // output opcode, might remove later tho
 
+//stack pointer start
+localparam SP_START = 16'h00FF; //grows down
 
+//register stuff
+localparam REG_SIZE = 16;
+localparam REG_0 = 16'h00;
 
 `endif
