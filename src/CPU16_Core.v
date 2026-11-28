@@ -24,13 +24,13 @@ module CPU16_Core(
 
 integer i; // for loops and stuff
 
-//state machine for cpu, mostly memory aiting wslop
+//state machine for cpu, mostly memory waiting wslop
 localparam [2:0]
     STATE_FETCH_REQ = 3'd0,
     STATE_FETCH_WAIT = 3'd1,
     STATE_EXEC = 3'd2,
     STATE_MEM_REQ = 3'd3,
-    STATE_MEM_WAIT = 3'dr4,
+    STATE_MEM_WAIT = 3'd4,
     STATE_HALT = 3'd5;
 
 reg [2:0] state;
@@ -42,6 +42,11 @@ reg [WORD_WIDTH-1:0] register;
 reg [WORD_WIDTH-1:0] sp; //stack pointer
 
 //Decoding the instruction
-wire [3:0] opcode = instr[OPCODE_MSB:OPCODE_MSB]; //opcode mentioned
+wire [3:0] opcode = instr[OPCODE_MSB:OPCODE_LSB]; //opcode mentioned
+wire [3:0] sub_opcode = instr[RA_MSB:RA_LSB];
+
+wire [3:0] ra = instr[RA_MSB:RA_LSB];
+wire [3:0] rb = instr[RB_MSB:RB_LSB];
+wire [3:0] rc = instr[RC_MSB:RC_LSB];
 
 endmodule
