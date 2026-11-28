@@ -52,6 +52,9 @@ wire [3:0] rc = instr[RC_MSB:RC_LSB];
 wire[7:0] imm8 = instr[7:0]; //for instructions like ADDI
 wire[11:0] addr12 = instr[11:0]; // jump instructions
 
+
+wire [16:0] sum17 = {1'b0, regs[rb]} + {1'b0, regs[rc]}; // account for the overflow for addition
+
 //start logic fr
 always @(posedge clk) begin
     //resets everything to default
@@ -123,17 +126,18 @@ always @(posedge clk) begin
 
                     //adds, reg[ra] = reg[rb] + reg[rc]
                     OP_ADD: begin
-                        wire [16:0] sum17 = {1'b0, reg[rb]} + {1'b0, reg[rc]}; // account for the overflow
                         if (ra != 4'd0) begin
-                            reg[ra] <= sum17[15:0];
-                        
+                            regs[ra] <= sum17[15:0];
+                        end
                         flag_c <= sum17[16];
                         flag_z <= (sum17[15:0] == 16'h0000);
 
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
-                        end
+
                     end
+
+
                 endcase
             end
         endcase
