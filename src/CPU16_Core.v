@@ -55,14 +55,14 @@ wire[11:0] addr12 = instr[11:0]; // jump instructions
 
 // wires for alu operations
 
-//add
+//addition
 wire [16:0] sum17 = {1'b0, regs[rb]} + {1'b0, regs[rc]}; // account for the overflow for addition
 
-//addi
-wire [15:0] addi_imm_ext = {8{imm8[7]}, imm8}; //extends 8 bits to 16 while maintaining the sign
+//add immediate
+wire [15:0] addi_imm_ext = {{8{imm8[7]}}, imm8}; //extends 8 bits to 16 while maintaining the sign
 wire [16:0] addi_sum17 = {1'b0, regs[ra]} + {1'b0, addi_imm_ext};
 
-//sub
+//subtraction
 wire [16:0] sub17 = {1'b0, regs[rb]} - {1'b0, regs[rc]};
 
 //start logic fr
@@ -154,17 +154,17 @@ always @(posedge clk) begin
                         flag_c <= addi_sum17[16];
                         flag_z <= (addi_sum17[15:0] == 16'h0000);
                         pc <= pc + 16'h0001;
-                        state = STATE_FETCH_REQ;
+                        state <= STATE_FETCH_REQ;
                     end
 
                     OP_SUB: begin
                         if (ra != 4'd0) begin
-                            regs[ra] = sub17[15:0];
+                            regs[ra] <= sub17[15:0];
                         end
-                        flag_c <= sub17[16]; //borrow
-                        flag_z <= (sub17[15:0] == 16'h000);
+                        flag_c <= sub17[16]; //1 means borrow
+                        flag_z <= (sub17[15:0] == 16'h0000);
                         pc <= pc + 16'h0001;
-                        state = STATE_FETCH_REQ:
+                        state <= STATE_FETCH_REQ:
                     end
                 endcase
             end
