@@ -106,7 +106,20 @@ always @(posedge clk) begin
                         state <= STATE_FETCH_REQ;
                     end
 
+                    // halts
+                    OP_SPECIAL_HALT: begin
+                        halt <= 1'b1;
+                        state <= STATE_HALT;
+                    end
 
+                    //loads 8 bit immediate to reg[ra]
+                    OP_LI: begin
+                        if (ra != 4'd0) begin // prevents writing to reg[0] cuz its a zero register
+                            regs[ra] <= {8'd0, imm8}; // converts to 8 bit to 16 bit before
+                        end
+                        pc <= pc + 16'd1;
+                        state <= STATE_FETCH_WAIT;
+                    end
                 endcase
             end
         endcase

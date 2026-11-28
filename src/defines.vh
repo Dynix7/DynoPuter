@@ -57,6 +57,6 @@ localparam SP_START = 16'h00FF; //grows down
 
 //register stuff
 localparam REG_SIZE = 16;
-localparam REG_0 = 16'h00;
+localparam REG_0 = 16'd0;
 
 `endif
