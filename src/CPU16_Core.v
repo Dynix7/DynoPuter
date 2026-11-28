@@ -65,6 +65,12 @@ wire [16:0] addi_sum17 = {1'b0, regs[ra]} + {1'b0, addi_imm_ext};
 //subtraction
 wire [16:0] sub17 = {1'b0, regs[rb]} - {1'b0, regs[rc]};
 
+//bitwise
+wire [15:0] bitwise_xor = regs[rb] ^ regs[rc];
+wire [15:0] bitwise_and = regs[rb] & regs[rc];
+wire [15:0] bitwise_or = regs[rb] | regs[rc];
+wire [15:0] bitwise_not = ~regs[rb];
+
 //start logic fr
 always @(posedge clk) begin
     //resets everything to default
@@ -146,7 +152,8 @@ always @(posedge clk) begin
                         state <= STATE_FETCH_REQ;
 
                     end
-
+                    
+                    // reg[ra] = reg[rb] + immediate
                     OP_ADDI: begin
                         if (ra != 4'd0) begin
                             regs[ra] <= addi_sum17[15:0];
@@ -157,12 +164,24 @@ always @(posedge clk) begin
                         state <= STATE_FETCH_REQ;
                     end
 
+                    //reg[ra] = reg[rb] - reg[rc]
                     OP_SUB: begin
                         if (ra != 4'd0) begin
                             regs[ra] <= sub17[15:0];
                         end
                         flag_c <= sub17[16]; //1 means borrow
                         flag_z <= (sub17[15:0] == 16'h0000);
+                        pc <= pc + 16'h0001;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    //bitwise and
+                    OP_AND: begin
+                        if (ra != 4'd0) begin
+                            regs[ra] <= bitwise_and;
+                        end
+                        flag_z <= (bitwise_and == 16'h0000);
+                        flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
                         pc <= pc + 16'h0001;
                         state <= STATE_FETCH_REQ;
                     end
