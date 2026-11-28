@@ -71,7 +71,7 @@ always @(posedge clk) begin
 
         halt <= 1'b0;
         out_sig <= 1'b0;
-        out_data <= {WORD_WDITH{1'b0}};
+        out_data <= {WORD_WIDTH{1'b0}};
 
         for (i = 0; i < REG_SIZE; i = i + 1) begin
             regs[i] <= {WORD_WIDTH{1'b0}};
