@@ -160,7 +160,7 @@ always @(posedge clk) begin
                         end
                         flag_c <= addi_sum17[16];
                         flag_z <= (addi_sum17[15:0] == 16'h0000);
-                        pc <= pc + 16'h0001;
+                        pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -171,7 +171,18 @@ always @(posedge clk) begin
                         end
                         flag_c <= sub17[16]; //1 means borrow
                         flag_z <= (sub17[15:0] == 16'h0000);
-                        pc <= pc + 16'h0001;
+                        pc <= pc + 16'd1;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    //bitwise XOR
+                    OP_XOR: begin
+                        if (ra != 4'd0) begin
+                            regs[ra] <= bitwise_xor;
+                        end
+                        flag_z <= (bitwise_xor == 16'h0000);
+                        flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
+                        pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -182,7 +193,18 @@ always @(posedge clk) begin
                         end
                         flag_z <= (bitwise_and == 16'h0000);
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
-                        pc <= pc + 16'h0001;
+                        pc <= pc + 16'd1;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    //bitwise and
+                    OP_OR: begin
+                        if (ra != 4'd0) begin
+                            regs[ra] <= bitwise_or;
+                        end
+                        flag_z <= (bitwise_or == 16'h0000);
+                        flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
+                        pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
                     end
                 endcase
