@@ -21,6 +21,7 @@ wire [7:0] wen = 8'h00; // bit mask all zero cuz write to entire byte
 wire [7:0] data_high; // first/high 8 bits of data
 wire [7:0] data_low; // second/low 8 bits of data
 
+reg req_seen;
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 SRAM_High(
 	.CLK(clk),
 	.CEN(cen),
@@ -42,5 +43,23 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 SRAM_Low(
 );
 
 assign mem_rdata = {data_high, data_low};
+
+always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+        mem_ready <= 1'b0; // reset to zero 
+        req_seen <= 1'b0;
+    end else begin
+        mem_ready <= 1'b0; //defualt no signal
+
+        if (!mem_req) begin
+            req_seen <= 1'b0; // no request = not seen
+        end
+
+        if (mem_req && !req_seen) begin // if request and not seen then it'll be processed by next clk
+            req_seen <= 1'b1;
+            mem_ready <= 1'b1;
+        end
+    end
+end
 
 endmodule
