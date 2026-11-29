@@ -37,6 +37,8 @@ reg [2:0] state;
 reg flag_z; //zero flag
 reg flag_c; //carry flag
 
+reg mem_is_ld //1 = load, 0 = store
+
 reg [WORD_WIDTH-1:0] instr; // instruction finally
 reg [WORD_WIDTH-1:0] regs [0:REG_SIZE-1];
 reg [WORD_WIDTH-1:0] sp; //stack pointer
@@ -50,7 +52,7 @@ wire [3:0] rb = instr[RB_MSB:RB_LSB];
 wire [3:0] rc = instr[RC_MSB:RC_LSB];
 
 wire[7:0] imm8 = instr[7:0]; //for instructions like ADDI
-wire[11:0] addr12 = instr[11:0]; // jump instructions
+wire[11:0] addr12 = instr[11:0]; // jump instructions and memory
 
 
 // wires for alu operations
@@ -78,7 +80,9 @@ always @(posedge clk) begin
         state <= STATE_FETCH_REQ;
         flag_z <= 1'b0;
         flag_c <= 1'b0;
-        
+
+        mem_is_load <= 1'b0;
+
         instr <= {WORD_WIDTH{1'b0}};
         sp <= SP_START;
         pc <= {WORD_WIDTH{1'b0}};
@@ -175,7 +179,7 @@ always @(posedge clk) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    //bitwise XOR
+                    //Bitwise Operations
                     OP_XOR: begin
                         if (ra != 4'd0) begin
                             regs[ra] <= bitwise_xor;
@@ -186,7 +190,6 @@ always @(posedge clk) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    //bitwise and
                     OP_AND: begin
                         if (ra != 4'd0) begin
                             regs[ra] <= bitwise_and;
@@ -197,7 +200,6 @@ always @(posedge clk) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    //bitwise or
                     OP_OR: begin
                         if (ra != 4'd0) begin
                             regs[ra] <= bitwise_or;
@@ -208,7 +210,6 @@ always @(posedge clk) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    //bitwise not
                     OP_NOT: begin
                         if (ra != 4'd0) begin
                             regs[ra] <= bitwise_not;
@@ -219,6 +220,7 @@ always @(posedge clk) begin
                         state <= STATE_FETCH_REQ;
                     end
 
+                    //Jumps
                     OP_JMP: begin
                         pc <= {4'd0, addr12};
                         state <= STATE_FETCH_REQ;
@@ -233,6 +235,27 @@ always @(posedge clk) begin
                         pc <= !flag_z ? {4'd0, addr12} : (pc + 16'd1);
                         state <= STATE_FETCH_REQ;
                     end
+
+                    //Read/write memory
+                    OP_LOAD: begin
+                        mem_req <= 1'd1;
+                        mem_we <= 1'd0;
+                        mem_is_load <= 1'd1;
+                        
+                        mem_addr <= {8'd0, imm8};
+                        state <= STATE_MEM_REQ;
+                    end
+
+                    OP_STORE: begin
+                        mem_req <= 1'd1;
+                        mem_we <= 1'd1;
+                        mem_is_load <= 1'd0;
+
+                        mem_wdata <= regs[ra];
+                        mem_addr <= {8'd0, imm8};
+                        state <= STATE_MEM_REQ;
+                    end
+
                 endcase
             end
         endcase
