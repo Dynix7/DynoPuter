@@ -301,6 +301,25 @@ always @(posedge clk) begin
                                 pc <= pc + 16'd1;
                                 state <= STATE_FETCH_REQ;
                             end
+
+                            SUB_OP_SHR: begin
+                                if (ra != 4'd0) begin
+                                    regs[ra] <= shr_res;
+                                end
+                                flag_c <= shr_carry;
+                                flag_z <= (shr_res == 16'h0000);
+                                pc <= pc + 16'd1;
+                                state <= STATE_FETCH_REQ;
+                            end
+
+                            SUB_OP_MOV: begin
+                                if (ra != 4'd0) begin
+                                    regs[ra] <= regs[rb];
+                                end
+
+                                state <= STATE_FETCH_REQ;
+                                pc <= pc + 16'd1;
+                            end
                         endcase
                     end
                 endcase
