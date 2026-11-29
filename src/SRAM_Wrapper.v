@@ -8,6 +8,10 @@
 `include "defines.vh"
 
 module SRAM_Wrapper(
+    `ifdef USE_POWER_PINS
+    inout wire VPWR,
+    inout wire VGND,
+    `endif
     input wire clk,
     input wire rst_n,
 
