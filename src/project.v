@@ -97,6 +97,20 @@ module tt_um_Dynoputer (
     .out_data(cpu_out_data),
     .pc(cpu_pc)
   );
+
+  SRAM_Wrapper sram_inst (
+    .clk(clk),
+    .rst_n(rst_n),
+
+    .mem_req(mem_req),
+    .mem_wq(mem_wq),
+    .mem_addr(mem_addr),
+    .mem_wdata(mem_wdata),
+    .mem_rdata(sram_rdata),
+    
+    .mem_ready(sram_ready)
+  );
+  
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, clk, rst_n, 1'b0};
 
