@@ -43,4 +43,17 @@ always @(posedge clk or negedge rst_n) begin
     end
 end
 
+wire cs_active = ~cs_sync[1]; // negative cuz enable low
+wire sclk_rising = (sclk_sync[2:1] == 2'b01); // if it went from low to high then rising thingy
+wire mosi_bit = spi_sync[1];
+
+assign prog_active = cs_active; // active so in control of sram
+
+
+reg [2:0] bit_cnt; // counts the number of bits recieved up till a byte
+reg [7:0] shift_reg;
+reg [7:0] rx_byte; // full byte
+reg byte_valid;
+
+
 endmodule
