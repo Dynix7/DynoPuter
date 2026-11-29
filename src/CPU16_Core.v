@@ -261,7 +261,7 @@ always @(posedge clk) begin
                     OP_EXT: begin
                         case (sub_opcode)
 
-                            SUB_OP_PUSH: begin
+                            SUB_OP_PUSH: begin //push regs[ra] onto the stack
                                 mem_req <= 1'b1;
                                 mem_wq <= 1'b1;
                                 mem_is_load <= 1'b0;
@@ -274,7 +274,7 @@ always @(posedge clk) begin
                                 state <= STATE_MEM_REQ;
                             end
 
-                            SUB_OP_POP: begin
+                            SUB_OP_POP: begin // pop value at sp and put in regs[ra]
                                 mem_req <= 1'b1;
                                 mem_wq <= 1'b0;
                                 mem_is_load <= 1'b1;
@@ -295,8 +295,13 @@ always @(posedge clk) begin
 
             STATE_MEM_WAIT: begin
                 if (mem_ready) begin
-                    if (ra != 4'd0 && mem_is_load) begin
-                        regs[ra] <= mem_rdata;
+                    if (mem_is_load) begin
+                        if (ra != 4'd0) begin
+                            regs[ra] <= mem_rdata;
+                        end
+                        if (mem_is_stack) begin
+                            sp <= sp + 16'h0001; // increase stack pointer cuz value removed/popped
+                        end
                     end
                     mem_req <= 1'b0;
                     mem_wq <= 1'b0;
