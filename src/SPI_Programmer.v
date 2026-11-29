@@ -91,5 +91,20 @@ STATE_MEM_WAIT = 2'd3 //write to SRAM
 
 reg [1:0] state;
 reg [7:0] byte_high_reg;
+
+always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+        state <= STATE_ADDR;
+        mem_addr <= {ADDR_WIDTH{1'b0}};
+        mem_req <= 1'b0;
+        mem_wq <= 1'b0;
+        mem_wdata <= {WORD_WIDTH{1'b0}};
+        byte_high_reg <= 8'h00;
+    end else if (!cs_active) begin
+        state <= STATE_ADDR;
+        mem_req <= 1'b0;
+        mem_wq <= 1'b0;
+    end
+end
  
 endmodule
