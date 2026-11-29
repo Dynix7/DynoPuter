@@ -197,12 +197,23 @@ always @(posedge clk) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    //bitwise and
+                    //bitwise or
                     OP_OR: begin
                         if (ra != 4'd0) begin
                             regs[ra] <= bitwise_or;
                         end
                         flag_z <= (bitwise_or == 16'h0000);
+                        flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
+                        pc <= pc + 16'd1;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    //bitwise not
+                    OP_NOT: begin
+                        if (ra != 4'd0) begin
+                            regs[ra] <= bitwise_not;
+                        end
+                        flag_z <= (bitwise_not == 16'h0000);
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
