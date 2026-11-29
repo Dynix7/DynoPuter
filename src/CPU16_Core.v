@@ -148,6 +148,16 @@ always @(*) begin
                 default: next_pc = pc;
             endcase
         end
+
+        STATE_MEM_WAIT: begin
+            if (mem_ready) begin
+                next_pc = pc + 16'd1;
+            end
+        end
+
+        default: begin
+            next_pc = pc;
+        end
     endcase
 end
 
