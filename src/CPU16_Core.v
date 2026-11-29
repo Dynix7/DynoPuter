@@ -1,5 +1,5 @@
 `default_nettype none
-
+`include "defines.vh"
 
 module CPU16_Core(
     input wire clk,
@@ -21,7 +21,7 @@ module CPU16_Core(
     output reg [WORD_WIDTH-1:0] out_data, //16 bit so might only use first 8 bits or change to [7:0] later
     output reg [WORD_WIDTH-1:0] pc
 );
-`include "defines.vh"
+
 
 integer i; // for loops and stuff
 
@@ -252,6 +252,7 @@ always @(posedge clk) begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b0;
                         mem_is_load <= 1'b1;
+                        mem_is_stack <= 1'b0;
 
                         mem_addr <= {8'd0, imm8};
                         state <= STATE_MEM_REQ;
@@ -261,6 +262,7 @@ always @(posedge clk) begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b1;
                         mem_is_load <= 1'b0;
+                        mem_is_stack <= 1'b0;
 
                         mem_wdata <= regs[ra];
                         mem_addr <= {8'd0, imm8};
@@ -278,7 +280,6 @@ always @(posedge clk) begin
 
                                 mem_wdata <= regs[rb];
                                 mem_addr <= sp - 16'h0001;
-                                sp <= sp - 16'h0001;
                                 
                                 state <= STATE_MEM_REQ;
                             end
@@ -357,10 +358,14 @@ always @(posedge clk) begin
                         if (ra != 4'd0 && !mem_is_stack) begin
                             regs[ra] <= mem_rdata;
                         end
-                        if (mem_is_stack && rb != 4'd0) begin
+                        if (mem_is_stack) begin
                             sp <= sp + 16'h0001; // increase stack pointer cuz value removed/popped
-                            regs[rb] <= mem_rdata;
+                            if (rb != 4'd0) begin
+                                regs[rb] <= mem_rdata;
+                            end
                         end
+                    end else if (mem_is_stack) begin
+                        sp <= sp - 16'h0001;
                     end
                     mem_req <= 1'b0;
                     mem_wq <= 1'b0;
