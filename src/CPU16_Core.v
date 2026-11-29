@@ -74,6 +74,13 @@ wire [15:0] bitwise_and = regs[rb] & regs[rc];
 wire [15:0] bitwise_or = regs[rb] | regs[rc];
 wire [15:0] bitwise_not = ~regs[rb];
 
+// shift left and right
+wire [15:0] shl_res = {regs[rb][14:0], 1'b0};
+wire shl_carry = regs[rb][15];
+
+wire [15:0] shr_res = {1'b0, regs[rb][15:1]};
+wire shr_carry = regs[rb][0];
+
 //start logic fr
 always @(posedge clk) begin
     //resets everything to default
@@ -282,6 +289,17 @@ always @(posedge clk) begin
 
                                 mem_addr <= sp;
                                 state <= STATE_MEM_REQ;
+                            end
+
+                            // Does bitwise of regs[rb] then stores in regs[ra]
+                            SUB_OP_SHL: begin
+                                if (ra != 4'd0) begin
+                                    regs[ra] <= shl_res;
+                                end
+                                flag_c <= shl_carry;
+                                flag_z <= (shl_res == 16'h0000);
+                                pc <= pc + 16'd1;
+                                state <= STATE_FETCH_REQ;
                             end
                         endcase
                     end
