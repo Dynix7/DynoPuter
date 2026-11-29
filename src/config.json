@@ -27,11 +27,11 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 55,
+  "PL_TARGET_DENSITY_PCT": 65,
   "PL_ROUTABILITY_DRIVEN": 1,
-  "PL_MACRO_HALO": [10, 10],
+  "PL_MACRO_HALO": [5, 5],
 
-  "PL_CELL_PADDING": 2,
+  "PL_CELL_PADDING": 1,
 
   "RT_MAX_LAYER": "Metal4",
 
@@ -56,11 +56,11 @@
     "gf180mcu_ocd_ip_sram__sram256x8m8wm1": {
       "instances": {
         "u_sram_ctrl.sram_inst_0": {
-          "location": [35, 21.5],
+          "location": [18, 20],
           "orientation": "S"
         },
         "u_sram_ctrl.sram_inst_1": {
-          "location": [685, 21.5],
+          "location": [720, 20],
           "orientation": "S"
         }
       },
@@ -102,6 +102,10 @@
   "PDN_HORIZONTAL_LAYER": "Metal3",
   "PDN_RAIL_LAYER": "Metal1",
 
+
+  "GRT_OVERFLOW_ITERS": 100,
+  "GRT_LAYER_ADJUSTMENTS": [0.99, 0, 0, 0],
+
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
@@ -122,7 +126,7 @@
   "//": "Absolute die size",
   "FP_SIZING": "absolute",
 
-  "GRT_ALLOW_CONGESTION": 0,
+  "GRT_ALLOW_CONGESTION": 1,
 
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,
