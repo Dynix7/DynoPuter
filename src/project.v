@@ -43,6 +43,16 @@ module tt_um_Dynoputer (
   wire [15:0] cpu_mem_addr; //REMINDER to truncate down to a byte
   wire [WORD_WIDTH-1:0] cpu_mem_data;
 
+  //sram wires
+  wire [WORD_WIDTH-1:0] sram_rdata;
+  wire sram_ready;
+
+  //cpu outputs
+  wire cpu_halt;
+  wire cpu_out_sig;
+  wire [15:0] cpu_out_data;
+  wire [15:0 cpu_pc];
+
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, clk, rst_n, 1'b0};
 
