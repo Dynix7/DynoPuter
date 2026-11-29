@@ -238,18 +238,18 @@ always @(posedge clk) begin
 
                     //Read/write memory
                     OP_LOAD: begin
-                        mem_req <= 1'd1;
-                        mem_we <= 1'd0;
-                        mem_is_load <= 1'd1;
-                        
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b0;
+                        mem_is_load <= 1'b1;
+
                         mem_addr <= {8'd0, imm8};
                         state <= STATE_MEM_REQ;
                     end
 
                     OP_STORE: begin
-                        mem_req <= 1'd1;
-                        mem_we <= 1'd1;
-                        mem_is_load <= 1'd0;
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b1;
+                        mem_is_load <= 1'b0;
 
                         mem_wdata <= regs[ra];
                         mem_addr <= {8'd0, imm8};
@@ -257,6 +257,25 @@ always @(posedge clk) begin
                     end
 
                 endcase
+            end
+
+            STATE_MEM_REQ: begin
+                mem_req <= 1'b1;
+                state <= STATE_MEM_WAIT;
+            end
+
+            STATE_MEM_WAIT: begin
+                if (mem_ready) begin
+                    if (ra != 4'd0 && mem_is_load) begin
+                        regs[ra] <= mem_rdata;
+                    end
+                    mem_req <= 1'b0;
+                    mem_wq <= 1'b0;
+                    mem_is_load <= 1'b0;
+
+                    pc <= pc + 16'h0001;
+                    state <= STATE_FETCH_REQ;
+                end
             end
         endcase
 
