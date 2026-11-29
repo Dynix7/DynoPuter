@@ -121,6 +121,17 @@ module tt_um_Dynoputer (
     end
   end
 
+  wire [7:0] selected_out_byte = byte_select ? latched_out_data[15:8] : latched_out_data[7:0];
+  wire [7:0] selected_pc_byte = byte_select ? cpu_pc[15:8] : cpu_pc[7:0]; // ngl kinda no point in this cuz max at 255
+
+  assign uo_out = debug_select ? selected_pc_byte : selected_out_byte;
+
+  assign uio_out[0] = cpu_halt;
+  assign uio_out[1] = cpu_out_sig;
+  assign uio_out[2] = prog_active;
+  assign uio_out[3] = sram_ready;
+  assign uio_out[7:4] = cpu_pc[3:0]; 
+
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, clk, rst_n, 1'b0};
 
