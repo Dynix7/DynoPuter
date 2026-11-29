@@ -64,6 +64,21 @@ always @(posedge clk or negedge rst_n) begin
     end else if (!cs_active) begin
         bit_cnt <= 3'b000; //set bit count to zero
         byte_valid <= 1'b0;
+    end else begin 
+        byte_valid <= 1'b0;
+        if (sclk_rising) begin
+            shift_reg <= {shift_reg[6:0], mosi_bit}; // shifts in read bit
+
+            //if complete byte
+            if (bit_cnt == 3'd7) begin
+                bit_cnt <= 3'd0; // resets the bit counter
+                rx_byte <= {shift_reg[6:0], mosi_bit};
+                byte_valid <= 1'b1;
+            end else begin
+                bit_cnt <= bit_cnt + 3'b1; // increments bit count if not full bit
+            end
+        end
+
     end
 end
 endmodule
