@@ -1,5 +1,7 @@
 {
   "DESIGN_NAME": "tt_um_Dynoputer",
+  "SYNTHESIS": true,
+  "USE_POWER_PINS": true,
   "VERILOG_FILES": [
     "dir::defines.vh",
     "dir::project.v",
