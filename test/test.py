@@ -22,22 +22,36 @@ async def spi_write(dut, data_bytes):
             await ClockCycles(dut.clk, 2)
     await ClockCycles(dut.clk, 2)
     dut.ui_in[0].value = 1 #cs high
+
 @cocotb.test()
 async def test_project(dut):
     dut._log.info("Start")
 
-    # Set the clock period to 10 us (100 KHz)
-    clock = Clock(dut.clk, 10, unit="us")
+    # Set the clock period to 20ns
+    clock = Clock(dut.clk, 20, units="ns")
     cocotb.start_soon(clock.start())
-
+    
     # Reset
     dut._log.info("Reset")
     dut.ena.value = 1
-    dut.ui_in.value = 0
-    dut.uio_in.value = 0
     dut.rst_n.value = 0
-    await ClockCycles(dut.clk, 10)
+    dut.uio_in.value = 0
+    dut.ui_in.value = 0b00001001
+
+
+    await ClockCycles(dut.clk, 5)
     dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 5)
+
+    program = [ 
+        0x00, #start 0x00
+        0x61, 0x14, #LI  R1, 20      
+        0x62, 0x1E, #LI  R2, 30
+        0x13, 0x12, #ADD R3, R1, R2
+        0xF6, 0x30, #OUT R3
+        0xE0, 0x00  #HALT
+    ]
+
 
     dut._log.info("Test project behavior")
 
