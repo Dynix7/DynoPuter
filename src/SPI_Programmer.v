@@ -134,6 +134,20 @@ always @(posedge clk or negedge rst_n) begin
                 end
             end
 
+            //wait for sram to confirm good write
+            STATE_MEM_WAIT: begin
+                if (mem_ready) begin
+                    mem_req <= 1'b0;
+                    mem_wq <= 1'b0;
+                    mem_addr <= mem_addr + 1'd1; // move to next memory address
+
+                    state <= STATE_BYTE_HIGH;
+                end
+            end
+
+            default: begin
+                state <= STATE_ADDR;
+            end
         endcase
     end
 end
