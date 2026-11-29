@@ -87,6 +87,32 @@ wire shl_carry = regs[rc][15];
 wire [15:0] shr_res = {1'b0, regs[rc][15:1]};
 wire shr_carry = regs[rc][0];
 
+
+//alu mux for outputs for optimization
+reg [15:0] alu_out;
+
+always @(*) begin
+    case (opcode)
+        OP_ADD: alu_out = sum17[15:0];
+        OP_ADDI: alu_out = sum17[15:0];
+        OP_SUB: alu_out = sub17[15:0];
+
+        OP_XOR: alu_out = bitwise_xor;
+        OP_AND: alu_out = bitwise_and;
+        OP_OR: alu_out = bitwise_or;
+        OP_NOT: alu_otu = bitwise_not;
+        OP_EXT: begin
+            case (sub_opcode)
+                SUB_OP_SHL: alu_out = shl_res;
+                SUB_OP_SHR: alu_out = shr_res;
+                SUB_OP_MOV: alu_out = regs[rc];
+                SUB_OP_CMP: alu_out = sub17[15:0];
+            endcase
+        end 
+    endcase
+end
+
+
 //start logic fr
 always @(posedge clk or negedge rst_n) begin
     //resets everything to default
