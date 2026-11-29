@@ -107,11 +107,16 @@ always @(*) begin
                 SUB_OP_SHR: alu_out = shr_res;
                 SUB_OP_MOV: alu_out = regs[rc];
                 SUB_OP_CMP: alu_out = sub17[15:0];
+                
+                default: alu_out = 16'h0000;
             endcase
-        end 
+        end
+
+        default: alu_out = 16'h0000; 
     endcase
 end
 
+wire alu_is_zero = (alu == 16'h0000);
 
 //start logic fr
 always @(posedge clk or negedge rst_n) begin
