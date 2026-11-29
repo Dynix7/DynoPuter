@@ -39,11 +39,11 @@
     "gf180mcu_ocd_ip_sram__sram256x8m8wm1": {
       "instances": {
         "u_sram_ctrl.sram_inst_0": {
-          "location": [15, 15],
+          "location": [20, 20],
           "orientation": "S"
         },
         "u_sram_ctrl.sram_inst_1": {
-          "location": [703.7, 15],
+          "location": [700, 20],
           "orientation": "S"
         }
       },
