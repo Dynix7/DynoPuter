@@ -89,7 +89,7 @@ wire [15:0] shr_res = {1'b0, regs[rc][15:1]};
 wire shr_carry = regs[rc][0];
 
 //start logic fr
-always @(posedge clk) begin
+always @(posedge clk or negedge rst_n) begin
     //resets everything to default
     if (!rst_n) begin
         state <= STATE_FETCH_REQ;

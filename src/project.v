@@ -18,7 +18,7 @@ module tt_um_Dynoputer (
 );
 
   wire spi_cs_n = ui_in[0];
-  wire spi_clk = ui_in[1];
+  wire spi_sclk = ui_in[1];
   wire spi_mosi = ui_in[2];
   wire cpu_en_input = ui_in[3];
   wire byte_select = ui_in[4]; // 0 for low byte output and 1 for high byte output
@@ -41,7 +41,7 @@ module tt_um_Dynoputer (
   wire cpu_mem_req;
   wire cpu_mem_wq;
   wire [15:0] cpu_mem_addr; //REMINDER to truncate down to a byte
-  wire [WORD_WIDTH-1:0] cpu_mem_data;
+  wire [WORD_WIDTH-1:0] cpu_mem_wdata;
 
   //sram wires
   wire [WORD_WIDTH-1:0] sram_rdata;
@@ -53,6 +53,30 @@ module tt_um_Dynoputer (
   wire [15:0] cpu_out_data;
   wire [15:0 cpu_pc];
 
+  // switching between who has control over sram (programmer vs cpu)
+  wire mem_req = prog_active ? prog_mem_req : cpu_mem_req;
+  wire mem_wq = prog_active ? prog_mem_wq : cpu_mem_wq;
+  wire [7:0] mem_addr = prog_active ? prog_mem_addr : cpu_mem_addr[7:0];
+  wire [15:0] mem_wdata = prog_active ? prog_mem_wdata : cpu_mem_wdata;
+  
+  wire cpu_rst_n = rst_n && !prog_active; // resets when programmer active
+  
+
+  SPI_Programmer spi_programmer(
+    .clk(clk),
+    .rst_n(rst_n),
+    .spi_cs_n(spi_cs_n),
+    .spi_sclk(spi_sclk),
+    .spi_mosi(spi_mosi),
+    
+    .prog_active(prog_active),
+
+    .mem_req(prog_mem_req),
+    .mem_wq(prog_mem_wq),
+    .mem_addr(prog_mem_adrr),
+    .mem_wdata(prog_mem_wdata),
+    .mem_ready(sram_ready)
+  )
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, clk, rst_n, 1'b0};
 
