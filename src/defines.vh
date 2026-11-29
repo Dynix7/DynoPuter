@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Johnny Chen
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+
 `ifndef DEFINES_VH
 `define DEFINES_VH
 

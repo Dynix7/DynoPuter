@@ -81,4 +81,15 @@ always @(posedge clk or negedge rst_n) begin
 
     end
 end
+
+//states for reading bytes or writing to mem, etc
+localparam [1:0]
+STATE_ADDR = 2'd0,
+STATE_HIGH = 2'd1, //high byte
+STATE_LOW = 2'd2, //low byte
+STATE_MEM_WAIT = 2'd3 //write to SRAM
+
+reg [1:0] state;
+reg [7:0] byte_high_reg;
+ 
 endmodule
