@@ -5,7 +5,7 @@ define_pdn_grid \
     -instances {u_sram_ctrl.sram_inst_0 u_sram_ctrl.sram_inst_1} \
     -name sram_macro_grid \
     -starts_with POWER \
-    -halo "20.0 20.0"
+    -halo "25.0 25.0"
 
 add_pdn_connect \
     -grid sram_macro_grid \
