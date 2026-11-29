@@ -1,10 +1,10 @@
 source $::env(SCRIPTS_DIR)/openroad/common/pdn_cfg.tcl
 
-add_global_connection -net $::env(VDD_NET) -inst_pattern {.*sram_inst_0.*} -pin_pattern {VDD} -power
-add_global_connection -net $::env(GND_NET) -inst_pattern {.*sram_inst_0.*} -pin_pattern {VSS} -ground
+ add_global_connection -net $::env(VDD_NET) -inst_pattern {.*sram_inst_0.*} -pin_pattern {VDD} -power
+ add_global_connection -net $::env(GND_NET) -inst_pattern {.*sram_inst_0.*} -pin_pattern {VSS} -ground
 
-add_global_connection -net $::env(VDD_NET) -inst_pattern {.*sram_inst_1.*} -pin_pattern {VDD} -power
-add_global_connection -net $::env(GND_NET) -inst_pattern {.*sram_inst_1.*} -pin_pattern {VSS} -ground
+ add_global_connection -net $::env(VDD_NET) -inst_pattern {.*sram_inst_1.*} -pin_pattern {VDD} -power
+ add_global_connection -net $::env(GND_NET) -inst_pattern {.*sram_inst_1.*} -pin_pattern {VSS} -ground
 
 global_connect
 

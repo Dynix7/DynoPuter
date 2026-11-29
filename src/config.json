@@ -27,13 +27,13 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 65,
+  "PL_TARGET_DENSITY_PCT": 40,
   "PL_ROUTABILITY_DRIVEN": 1,
   "PL_MACRO_HALO": [5, 5],
 
   "PL_CELL_PADDING": 1,
 
-  "RT_MAX_LAYER": "Metal4",
+  
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 40ns == 25MHz.",
@@ -91,8 +91,8 @@
     }
   },
 "PDN_MACRO_CONNECTIONS": [
-    "u_sram_ctrl\\.sram_inst_0 VDD VSS VDD VSS",
-    "u_sram_ctrl\\.sram_inst_1 VDD VSS VDD VSS"
+    "u_sram_ctrl\\.sram_inst_0 VPWR VGND VDD VSS",
+    "u_sram_ctrl\\.sram_inst_1 VPWR VGND VDD VSS"
   ],
 
   "PDN_CFG": "dir::pdn_cfg.tcl",
