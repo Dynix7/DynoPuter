@@ -47,7 +47,7 @@ reg mem_is_load; //1 = load, 0 = store
 reg mem_is_stack; //1 = stack operation, 0 = no stack operation
 
 reg [WORD_WIDTH-1:0] instr; // instruction finally
-reg [WORD_WIDTH-1:0] regs [0:REG_SIZE-1];
+reg [WORD_WIDTH-1:0] regs [1:REG_SIZE-1];
 reg [WORD_WIDTH-1:0] sp; //stack pointer, points to last occupied addressed
 
 //Decoding the instruction
@@ -58,6 +58,11 @@ wire [3:0] ra = instr[RA_MSB:RA_LSB];
 wire [3:0] rb = instr[RB_MSB:RB_LSB];
 wire [3:0] rc = instr[RC_MSB:RC_LSB];
 
+
+wire [15:0] reg_a_data = (ra == 4'd0) ? 16'h0000 : regs[ra];
+wire [15:0] reg_b_data = (rb == 4'd0) ? 16'h0000 : regs[rb];
+wire [15:0] reg_c_data = (rc == 4'd0) ? 16'h0000 : regs[rc];
+
 wire[7:0] imm8 = instr[7:0]; //for instructions like ADDI
 wire[11:0] addr12 = instr[11:0]; // jump instructions and memory
 
@@ -66,25 +71,25 @@ wire[11:0] addr12 = instr[11:0]; // jump instructions and memory
 
 //addition
 wire [15:0] addi_imm_ext = {{8{imm8[7]}}, imm8};
-wire [15:0] alu_add_op1  = (opcode == OP_ADDI) ? regs[ra] : regs[rb];
-wire [15:0] alu_add_op2  = (opcode == OP_ADDI) ? addi_imm_ext : regs[rc];
+wire [15:0] alu_add_op1  = (opcode == OP_ADDI) ? reg_a_data : reg_b_data;
+wire [15:0] alu_add_op2  = (opcode == OP_ADDI) ? addi_imm_ext : reg_c_data;
 wire [16:0] sum17 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // account for the overflow for addition
 
 //subtraction
-wire [16:0] sub17 = {1'b0, regs[rb]} - {1'b0, regs[rc]};
+wire [16:0] sub17 = {1'b0, reg_b_data} - {1'b0, reg_c_data};
 
 //bitwise
-wire [15:0] bitwise_xor = regs[rb] ^ regs[rc];
-wire [15:0] bitwise_and = regs[rb] & regs[rc];
-wire [15:0] bitwise_or = regs[rb] | regs[rc];
-wire [15:0] bitwise_not = ~regs[rb];
+wire [15:0] bitwise_xor = reg_b_data ^ reg_c_data;
+wire [15:0] bitwise_and = reg_b_data & reg_c_data;
+wire [15:0] bitwise_or = reg_b_data | reg_c_data;
+wire [15:0] bitwise_not = ~reg_b_data;
 
 // shift left and right
-wire [15:0] shl_res = {regs[rc][14:0], 1'b0};
-wire shl_carry = regs[rc][15];
+wire [15:0] shl_res = {reg_c_data[14:0], 1'b0};
+wire shl_carry = reg_c_data[15];
 
-wire [15:0] shr_res = {1'b0, regs[rc][15:1]};
-wire shr_carry = regs[rc][0];
+wire [15:0] shr_res = {1'b0, reg_c_data[15:1]};
+wire shr_carry = reg_c_data[0];
 
 
 //alu mux for outputs for optimization
@@ -158,6 +163,7 @@ always @(*) begin
         end
     endcase
 end
+
 
 
 //start logic fr
