@@ -51,7 +51,7 @@ module tt_um_Dynoputer (
   wire cpu_halt;
   wire cpu_out_sig;
   wire [15:0] cpu_out_data;
-  wire [15:0 cpu_pc];
+  wire [15:0] cpu_pc;
 
   // switching between who has control over sram (programmer vs cpu)
   wire mem_req = prog_active ? prog_mem_req : cpu_mem_req;
@@ -76,7 +76,27 @@ module tt_um_Dynoputer (
     .mem_addr(prog_mem_adrr),
     .mem_wdata(prog_mem_wdata),
     .mem_ready(sram_ready)
-  )
+  );
+
+  CPU16_Core cpu_main(
+    .clk(clk),
+    .rst_n(cpu_rst_n),
+    .en(cpu_run_en),
+
+    .mem_req(cpu_mem_req),
+    .mem_wq(cpu_mem_wq),
+    .mem_addr(cpu_mem_addr),
+
+    .mem_wdata(cpu_mem_wdata),
+    .mem_rdata(sram_rdata),
+
+    .mem_ready(sram_ready),
+
+    .halt(cpu_halt),
+    .out_sig(cpu_out_sig),
+    .out_data(cpu_out_data),
+    .pc(cpu_pc)
+  );
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, clk, rst_n, 1'b0};
 
