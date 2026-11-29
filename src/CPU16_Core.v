@@ -167,7 +167,7 @@ always @(posedge clk) begin
 
                     end
                     
-                    // reg[ra] = reg[rb] + immediate
+                    // reg[ra] = reg[ra] + immediate
                     OP_ADDI: begin
                         if (ra != 4'd0) begin
                             regs[ra] <= addi_sum17[15:0];
@@ -269,20 +269,20 @@ always @(posedge clk) begin
                     OP_EXT: begin
                         case (sub_opcode)
 
-                            SUB_OP_PUSH: begin //push regs[ra] onto the stack
+                            SUB_OP_PUSH: begin //push regs[rb] onto the stack
                                 mem_req <= 1'b1;
                                 mem_wq <= 1'b1;
                                 mem_is_load <= 1'b0;
                                 mem_is_stack <= 1'b1;
 
-                                mem_wdata <= regs[ra];
+                                mem_wdata <= regs[rb];
                                 mem_addr <= sp - 16'h0001;
                                 sp <= sp - 16'h0001;
                                 
                                 state <= STATE_MEM_REQ;
                             end
 
-                            SUB_OP_POP: begin // pop value at sp and put in regs[ra]
+                            SUB_OP_POP: begin // pop value at sp and put in regs[rb]
                                 mem_req <= 1'b1;
                                 mem_wq <= 1'b0;
                                 mem_is_load <= 1'b1;
@@ -353,11 +353,12 @@ always @(posedge clk) begin
             STATE_MEM_WAIT: begin
                 if (mem_ready) begin
                     if (mem_is_load) begin
-                        if (ra != 4'd0) begin
+                        if (ra != 4'd0 && !mem_is_stack) begin
                             regs[ra] <= mem_rdata;
                         end
                         if (mem_is_stack) begin
                             sp <= sp + 16'h0001; // increase stack pointer cuz value removed/popped
+                            regs[rb] <= mem_rdata;
                         end
                     end
                     mem_req <= 1'b0;
