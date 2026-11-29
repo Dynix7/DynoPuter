@@ -109,6 +109,7 @@ always @(posedge clk) begin
             regs[i] <= {WORD_WIDTH{1'b0}};
         end
     end else begin
+        out_sig <= 1'b0;
         //logic
         case (state)
             //request instruction
@@ -325,9 +326,17 @@ always @(posedge clk) begin
 
                             //compares rc vs rb
                             SUB_OP_CMP: begin
-                                flag_c = sub17[16]; // = 1 when rc > rb
+                                flag_c = sub17[16]; // flag_c = 1 when rc > rb
                                 flag_z = (sub17[15:0] == 16'h0000);
 
+                                pc <= pc + 16'd1;
+                                state <= STATE_FETCH_REQ;
+                            end
+
+                            // takes value at ra as output
+                            SUB_OP_OUT: begin
+                                out_data <= regs[ra];
+                                out_sig <= 1'b1;
                                 pc <= pc + 16'd1;
                                 state <= STATE_FETCH_REQ;
                             end
