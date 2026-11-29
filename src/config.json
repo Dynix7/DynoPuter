@@ -129,11 +129,11 @@
       },
       "instances": {
         "u_sram_ctrl.sram_inst_0": {
-          "location": [80.0, 390.0],
+          "location": [40.0, 215.0],
           "orientation": "N"
         },
         "u_sram_ctrl.sram_inst_1": {
-          "location": [735.0, 390.0],
+          "location": [734.0, 215.0],
           "orientation": "N"
         }
       }
