@@ -112,11 +112,27 @@ always @(posedge clk or negedge rst_n) begin
                 mem_wq <= 1'b0;
                 
                 if (byte_valid) begin
-                    mem_addr <= rx_byte[ADDR_WIDTH-1:0];
+                    mem_addr <= rx_byte;
                     state <= STATE_BYTE_HIGH;
                 end
             end
 
+            STATE_BYTE_HIGH: begin
+                if (byte_valid) begin
+                    byte_high_reg <= rx_byte;
+                    state <= STATE_BYTE_LOW;
+                end
+            end
+
+            STATE_BYTE_LOW: begin
+                if (byte_valid) begin
+                    // we have full byte so send request to write
+                    mem_wdata <= {byte_high_reg, rx_byte};
+                    mem_req <= 1'b1;
+                    mem_wq <= 1'b1;
+                    state <= STATE_MEM_WAIT;
+                end
+            end
 
         endcase
     end
