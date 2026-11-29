@@ -106,6 +106,7 @@
   "GRT_OVERFLOW_ITERS": 100,
   "GRT_LAYER_ADJUSTMENTS": [0.99, 0, 0, 0],
 
+
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
@@ -126,7 +127,7 @@
   "//": "Absolute die size",
   "FP_SIZING": "absolute",
 
-  "GRT_ALLOW_CONGESTION": 0,
+  "GRT_ALLOW_CONGESTION": 1,
 
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,

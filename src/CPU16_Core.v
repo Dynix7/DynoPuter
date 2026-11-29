@@ -66,11 +66,10 @@ wire[11:0] addr12 = instr[11:0]; // jump instructions and memory
 // wires for alu operations
 
 //addition
-wire [16:0] sum17 = {1'b0, regs[rb]} + {1'b0, regs[rc]}; // account for the overflow for addition
-
-//add immediate
-wire [15:0] addi_imm_ext = {{8{imm8[7]}}, imm8}; //extends 8 bits to 16 while maintaining the sign
-wire [16:0] addi_sum17 = {1'b0, regs[ra]} + {1'b0, addi_imm_ext};
+wire [15:0] addi_imm_ext = {{8{imm8[7]}}, imm8};
+wire [15:0] alu_add_op1  = (opcode == OP_ADDI) ? regs[ra] : regs[rb];
+wire [15:0] alu_add_op2  = (opcode == OP_ADDI) ? addi_imm_ext : regs[rc];
+wire [16:0] sum17 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // account for the overflow for addition
 
 //subtraction
 wire [16:0] sub17 = {1'b0, regs[rb]} - {1'b0, regs[rc]};
@@ -112,9 +111,7 @@ always @(posedge clk or negedge rst_n) begin
         out_sig <= 1'b0;
         out_data <= {WORD_WIDTH{1'b0}};
 
-        for (i = 0; i < REG_SIZE; i = i + 1) begin
-            regs[i] <= {WORD_WIDTH{1'b0}};
-        end
+        regs[0] <= 16'h0000;
     end else begin
         out_sig <= 1'b0;
         
@@ -178,10 +175,10 @@ always @(posedge clk or negedge rst_n) begin
                     // reg[ra] = reg[ra] + immediate
                     OP_ADDI: begin
                         if (ra != 4'd0) begin
-                            regs[ra] <= addi_sum17[15:0];
+                            regs[ra] <= sum17[15:0];
                         end
-                        flag_c <= addi_sum17[16];
-                        flag_z <= (addi_sum17[15:0] == 16'h0000);
+                        flag_c <= sum17[16];
+                        flag_z <= (sum17[15:0] == 16'h0000);
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
                     end
