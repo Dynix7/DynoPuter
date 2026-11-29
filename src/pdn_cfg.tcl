@@ -1,9 +1,7 @@
 source $::env(SCRIPTS_DIR)/openroad/common/set_global_connections.tcl
 set_global_connections
 
-
 set_voltage_domain -name CORE -power $::env(VDD_PIN) -ground $::env(GND_PIN)
-
 
 proc get_pdn_var {new_name old_name default_val} {
     if {[info exists ::env($new_name)]} { return $::env($new_name) }
@@ -30,7 +28,6 @@ define_pdn_grid \
     -voltage_domain CORE \
     -pins $vertical_layer
 
-
 add_pdn_stripe \
     -grid stdcell_grid \
     -layer $vertical_layer \
@@ -38,7 +35,6 @@ add_pdn_stripe \
     -pitch $vertical_pitch \
     -offset $vertical_offset \
     -starts_with POWER
-
 
 if { $enable_rails == 1 } {
     add_pdn_stripe \
@@ -48,11 +44,11 @@ if { $enable_rails == 1 } {
         -followpins \
         -starts_with POWER
 
-
     add_pdn_connect \
         -grid stdcell_grid \
         -layers "$rail_layer $vertical_layer"
 }
+
 
 define_pdn_grid \
     -macro \
@@ -61,12 +57,6 @@ define_pdn_grid \
     -starts_with POWER \
     -halo "$h_halo $v_halo"
 
-
 add_pdn_connect \
     -grid sram_macro_grid \
     -layers "Metal3 Metal4"
-
-
-add_pdn_connect \
-    -grid sram_macro_grid \
-    -layers "Metal2 Metal3"
