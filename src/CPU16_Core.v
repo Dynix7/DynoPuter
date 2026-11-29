@@ -131,18 +131,18 @@ always @(*) begin
             case (opcode)
                 //op codes where behavior diff from default
                 OP_JMP: next_pc = {4'd0, addr12};
-                OP_JZ: flag_z ? {4'd0, addr12} : (pc + 16'd1);
-                OP_JNZ: !flag_z ? {4'd0, addr12} : (pc + 16'd1);
+                OP_JZ: next_pc = flag_z ? {4'd0, addr12} : (pc + 16'd1);
+                OP_JNZ: next_pc = !flag_z ? {4'd0, addr12} : (pc + 16'd1);
 
                 OP_LOAD: next_pc = pc;
                 OP_STORE: next_pc = pc;
                 OP_SPECIAL_HALT: next_pc = pc;
 
                 OP_EXT: begin
-                    case (sub_opcde) 
+                    case (sub_opcode) 
                         SUB_OP_PUSH: next_pc = pc;
                         SUB_OP_POP: next_pc = pc;
-                        default: ext_pc = pc + 16'd1;
+                        default: next_pc = pc + 16'd1;
                     endcase
                 end
                 default: next_pc = pc;
@@ -215,7 +215,7 @@ always @(posedge clk or negedge rst_n) begin
                 case (opcode)
                     //does nothing moves to next instruction
                     OP_NOP: begin 
-                        pc <= pc + 16'd1;
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -230,7 +230,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 4'd0) begin // prevents writing to reg[0] cuz its a zero register
                             regs[ra] <= {8'd0, imm8}; // converts to 8 bit to 16 bit before
                         end
-                        pc <= pc + 16'd1;
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -242,7 +242,7 @@ always @(posedge clk or negedge rst_n) begin
                         flag_c <= sum17[16];
                         flag_z <= alu_is_zero;
 
-                        pc <= pc + 16'd1;
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
 
                     end
@@ -254,7 +254,7 @@ always @(posedge clk or negedge rst_n) begin
                         end
                         flag_c <= sum17[16];
                         flag_z <= alu_is_zero;
-                        pc <= pc + 16'd1;
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -265,7 +265,7 @@ always @(posedge clk or negedge rst_n) begin
                         end
                         flag_c <= sub17[16]; //1 means borrow
                         flag_z <= alu_is_zero;
-                        pc <= pc + 16'd1;
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -276,7 +276,7 @@ always @(posedge clk or negedge rst_n) begin
                         end
                         flag_z <= alu_is_zero;
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
-                        pc <= pc + 16'd1;
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -286,7 +286,7 @@ always @(posedge clk or negedge rst_n) begin
                         end
                         flag_z <= alu_is_zero;
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
-                        pc <= pc + 16'd1;
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -296,7 +296,7 @@ always @(posedge clk or negedge rst_n) begin
                         end
                         flag_z <= alu_is_zero;
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
-                        pc <= pc + 16'd1;
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -306,23 +306,23 @@ always @(posedge clk or negedge rst_n) begin
                         end
                         flag_z <= alu_is_zero;
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
-                        pc <= pc + 16'd1;
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
                     //Jumps
                     OP_JMP: begin
-                        pc <= {4'd0, addr12};
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
                     OP_JZ: begin
-                        pc <= flag_z ? {4'd0, addr12} : (pc + 16'd1);
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
                     OP_JNZ: begin
-                        pc <= !flag_z ? {4'd0, addr12} : (pc + 16'd1);
+                        pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
@@ -376,7 +376,7 @@ always @(posedge clk or negedge rst_n) begin
                                 end
                                 flag_c <= shl_carry;
                                 flag_z <= alu_is_zero;
-                                pc <= pc + 16'd1;
+                                pc <= next_pc;
                                 state <= STATE_FETCH_REQ;
                             end
 
@@ -386,7 +386,7 @@ always @(posedge clk or negedge rst_n) begin
                                 end
                                 flag_c <= shr_carry;
                                 flag_z <= alu_is_zero;
-                                pc <= pc + 16'd1;
+                                pc <= next_pc;
                                 state <= STATE_FETCH_REQ;
                             end
 
@@ -397,7 +397,7 @@ always @(posedge clk or negedge rst_n) begin
                                 end
                                 flag_z <= alu_is_zero;
 
-                                pc <= pc + 16'd1;
+                                pc <= next_pc;
                                 state <= STATE_FETCH_REQ;
                             end
 
@@ -406,7 +406,7 @@ always @(posedge clk or negedge rst_n) begin
                                 flag_c <= sub17[16]; // flag_c = 1 when rc > rb
                                 flag_z <= alu_is_zero;
 
-                                pc <= pc + 16'd1;
+                                pc <= next_pc;
                                 state <= STATE_FETCH_REQ;
                             end
 
@@ -414,7 +414,7 @@ always @(posedge clk or negedge rst_n) begin
                             SUB_OP_OUT: begin
                                 out_data <= regs[rb];
                                 out_sig <= 1'b1;
-                                pc <= pc + 16'd1;
+                                pc <= next_pc;
                                 state <= STATE_FETCH_REQ;
                             end
 
@@ -456,7 +456,7 @@ always @(posedge clk or negedge rst_n) begin
                     mem_is_load <= 1'b0;
                     mem_is_stack <= 1'b0;
 
-                    pc <= pc + 16'd1;
+                    pc <= next_pc;
                     state <= STATE_FETCH_REQ;
                 end
             end
