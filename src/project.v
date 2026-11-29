@@ -98,7 +98,7 @@ module tt_um_Dynoputer (
     .pc(cpu_pc)
   );
 
-  SRAM_Wrapper sram_inst (
+  SRAM_Wrapper u_sram_ctrl (
     .clk(clk),
     .rst_n(rst_n),
 
