@@ -21,4 +21,26 @@ wire [7:0] wen = 8'h00; // bit mask all zero cuz write to entire byte
 wire [7:0] data_high; // first/high 8 bits of data
 wire [7:0] data_low; // second/low 8 bits of data
 
+gf180mcu_ocd_ip_sram__sram256x8m8wm1 SRAM_High(
+	.CLK(clk),
+	.CEN(cen),
+	.GWEN(gwen),
+	.WEN(wen),
+	.A(mem_addr),
+	.D(mem_wdata[15:8]),
+	.Q(data_high)
+);
+
+gf180mcu_ocd_ip_sram__sram256x8m8wm1 SRAM_Low(
+	.CLK(clk),
+	.CEN(cen),
+	.GWEN(gwen),
+	.WEN(wen),
+	.A(mem_addr),
+	.D(mem_wdata[7:0]),
+	.Q(data_low)
+);
+
+assign mem_rdata = {data_high, data_low};
+
 endmodule
