@@ -32,9 +32,9 @@ module tt_um_Dynoputer (
   // itneterconnect wires
   // SPI Programming
   wire prog_active;
-  wire prog_mem_rq;
+  wire prog_mem_req;
   wire prog_mem_wq;
-  wire [ADRR_WIDTH-1:0] prog_mem_addr;
+  wire [ADDR_WIDTH-1:0] prog_mem_addr;
   wire [WORD_WIDTH-1:0] prog_mem_wdata;
   
   //cpu memory wires
@@ -73,7 +73,7 @@ module tt_um_Dynoputer (
 
     .mem_req(prog_mem_req),
     .mem_wq(prog_mem_wq),
-    .mem_addr(prog_mem_adrr),
+    .mem_addr(prog_mem_addr),
     .mem_wdata(prog_mem_wdata),
     .mem_ready(sram_ready)
   );
