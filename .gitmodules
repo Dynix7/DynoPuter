@@ -1,3 +1,6 @@
 [submodule "src/gf180mcu_ocd_ip_sram"]
 	path = src/gf180mcu_ocd_ip_sram
 	url = https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram/
+[submodule "tt-support-tools"]
+	path = tt-support-tools
+	url = https://github.com/TinyTapeout/tt-support-tools
