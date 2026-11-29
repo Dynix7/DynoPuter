@@ -32,6 +32,8 @@
   "PL_MACRO_HALO": [10, 10],
 
   "PL_CELL_PADDING": 2,
+  
+  "RT_MAX_LAYER": "Metal4",
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 40ns == 25MHz.",
