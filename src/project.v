@@ -110,7 +110,17 @@ module tt_um_Dynoputer (
     
     .mem_ready(sram_ready)
   );
-  
+
+  reg [15:0] latched_out_data;
+
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      latched_out_data <= 16'h0000;
+    end else if (cpu_out_sig) begin
+      latched_out_data <= cpu_out_data;
+    end
+  end
+
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, clk, rst_n, 1'b0};
 
