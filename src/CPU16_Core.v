@@ -37,11 +37,12 @@ reg [2:0] state;
 reg flag_z; //zero flag
 reg flag_c; //carry flag
 
-reg mem_is_ld //1 = load, 0 = store
+reg mem_is_load //1 = load, 0 = store
+reg mem_is_stack //1 = stack operation, 0 = no stack operation
 
 reg [WORD_WIDTH-1:0] instr; // instruction finally
 reg [WORD_WIDTH-1:0] regs [0:REG_SIZE-1];
-reg [WORD_WIDTH-1:0] sp; //stack pointer
+reg [WORD_WIDTH-1:0] sp; //stack pointer, points to last occupied addressed
 
 //Decoding the instruction
 wire [3:0] opcode = instr[OPCODE_MSB:OPCODE_LSB]; //opcode mentioned
@@ -82,6 +83,7 @@ always @(posedge clk) begin
         flag_c <= 1'b0;
 
         mem_is_load <= 1'b0;
+        mem_is_stack <= 1'b0;
 
         instr <= {WORD_WIDTH{1'b0}};
         sp <= SP_START;
@@ -256,6 +258,22 @@ always @(posedge clk) begin
                         state <= STATE_MEM_REQ;
                     end
 
+                    OP_EXT: begin
+                        case (sub_opcode)
+
+                            SUB_OP_PUSH: begin
+                                mem_req <= 1'b1;
+                                mem_wq <= 1'b1;
+                                mem_is_load <= 1'b0;
+
+                                mem_wdata <= regs[ra];
+                                mem_addr <= sp - 16'h0001
+                                sp <= sp - 16'h0001;
+                            end
+
+
+                        endcase
+                    end
                 endcase
             end
 
@@ -272,8 +290,9 @@ always @(posedge clk) begin
                     mem_req <= 1'b0;
                     mem_wq <= 1'b0;
                     mem_is_load <= 1'b0;
+                    mem_is_stack <= 1'b1;
 
-                    pc <= pc + 16'h0001;
+                    pc <= pc + 16'd1;
                     state <= STATE_FETCH_REQ;
                 end
             end
