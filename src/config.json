@@ -27,11 +27,11 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 20,
+  "PL_TARGET_DENSITY_PCT": 25,
   "PL_ROUTABILITY_DRIVEN": 1,
   "PL_MACRO_HALO": [10, 10],
 
-  "PL_CELL_PADDING": 4,
+  "PL_CELL_PADDING": 2,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 40ns == 25MHz.",
@@ -54,11 +54,11 @@
     "gf180mcu_ocd_ip_sram__sram256x8m8wm1": {
       "instances": {
         "u_sram_ctrl.sram_inst_0": {
-          "location": [35, 15],
+          "location": [35, 21.5],
           "orientation": "S"
         },
         "u_sram_ctrl.sram_inst_1": {
-          "location": [685, 15],
+          "location": [685, 21.5],
           "orientation": "S"
         }
       },
@@ -120,7 +120,7 @@
   "//": "Absolute die size",
   "FP_SIZING": "absolute",
 
-  "GRT_ALLOW_CONGESTION": 1,
+  "GRT_ALLOW_CONGESTION": 0,
 
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,
