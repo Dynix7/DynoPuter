@@ -265,13 +265,24 @@ always @(posedge clk) begin
                                 mem_req <= 1'b1;
                                 mem_wq <= 1'b1;
                                 mem_is_load <= 1'b0;
+                                mem_is_stack <= 1'b1;
 
                                 mem_wdata <= regs[ra];
                                 mem_addr <= sp - 16'h0001
                                 sp <= sp - 16'h0001;
+                                
+                                state <= STATE_MEM_REQ;
                             end
 
+                            SUB_OP_POP: begin
+                                mem_req <= 1'b1;
+                                mem_wq <= 1'b0;
+                                mem_is_load <= 1'b1;
+                                mem_is_stack <= 1'b1;
 
+                                mem_addr <= sp;
+                                state <= STATE_MEM_REQ;
+                            end
                         endcase
                     end
                 endcase
