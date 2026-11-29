@@ -37,7 +37,9 @@ always @(posedge clk or negedge rst_n) begin
          mosi_sync <= 2'b00;
     end else begin
         //stores the most recent result/signal in LSB
-        cs_sync <= {cs_sync[2:1], spi_cs_n};
+        cs_sync <= {cs_sync[1:0], spi_cs_n};
+        sclk_sync <= {sclk_sync[1:0], spi_sclk};
+        mosi_sync <= {mosi_sync[0], spi_mosi};
     end
 end
 
