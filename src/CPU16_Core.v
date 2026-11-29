@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Johnny Chen
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+
 `default_nettype none
 `include "defines.vh"
 
