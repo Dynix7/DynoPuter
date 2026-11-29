@@ -312,13 +312,24 @@ always @(posedge clk) begin
                                 state <= STATE_FETCH_REQ;
                             end
 
-                            SUB_OP_MOV: begin
+                            //moves value at rb to ra
+                            SUB_OP_MOV: begin 
                                 if (ra != 4'd0) begin
                                     regs[ra] <= regs[rb];
                                 end
+                                flag_z <= (regs[rb] == 16'h0000);
 
-                                state <= STATE_FETCH_REQ;
                                 pc <= pc + 16'd1;
+                                state <= STATE_FETCH_REQ;
+                            end
+
+                            //compares rc vs rb
+                            SUB_OP_CMP: begin
+                                flag_c = sub17[16]; // = 1 when rc > rb
+                                flag_z = (sub17[15:0] == 16'h0000);
+
+                                pc <= pc + 16'd1;
+                                state <= STATE_FETCH_REQ;
                             end
                         endcase
                     end
