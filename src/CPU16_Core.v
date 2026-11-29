@@ -218,6 +218,21 @@ always @(posedge clk) begin
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
                     end
+
+                    OP_JMP: begin
+                        pc <= {4'd0, addr12};
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    OP_JZ: begin
+                        pc <= flag_z ? {4'd0, addr12} : (pc + 16'd1);
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    OP_JNZ: begin
+                        pc <= !flag_z ? {4'd0, addr12} : (pc + 16'd1);
+                        state <= STATE_FETCH_REQ;
+                    end
                 endcase
             end
         endcase
