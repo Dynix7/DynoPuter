@@ -33,7 +33,7 @@ reg [1:0] mosi_sync;
 always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin //resets to base state
          cs_sync <= 3'b111; //all high aka nothing cuz its active low
-         sclk_sync <= 2'b000;
+         sclk_sync <= 3'b000;
          mosi_sync <= 2'b00;
     end else begin
         //stores the most recent result/signal in LSB
@@ -45,7 +45,7 @@ end
 
 wire cs_active = ~cs_sync[1]; // negative cuz enable low
 wire sclk_rising = (sclk_sync[2:1] == 2'b01); // if it went from low to high then rising thingy
-wire mosi_bit = spi_sync[1];
+wire mosi_bit = mosi_sync[1];
 
 assign prog_active = cs_active; // active so in control of sram
 
@@ -87,7 +87,7 @@ localparam [1:0]
 STATE_ADDR = 2'd0, //set target write address
 STATE_BYTE_HIGH = 2'd1, //high byte
 STATE_BYTE_LOW = 2'd2, //low byte
-STATE_MEM_WAIT = 2'd3 //write to SRAM
+STATE_MEM_WAIT = 2'd3; //write to SRAM
 
 reg [1:0] state;
 reg [7:0] byte_high_reg;
