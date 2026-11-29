@@ -249,7 +249,6 @@ always @(posedge clk) begin
 
                     //Read/write memory
                     OP_LOAD: begin
-                        mem_req <= 1'b1;
                         mem_wq <= 1'b0;
                         mem_is_load <= 1'b1;
                         mem_is_stack <= 1'b0;
@@ -259,7 +258,6 @@ always @(posedge clk) begin
                     end
 
                     OP_STORE: begin
-                        mem_req <= 1'b1;
                         mem_wq <= 1'b1;
                         mem_is_load <= 1'b0;
                         mem_is_stack <= 1'b0;
@@ -273,7 +271,6 @@ always @(posedge clk) begin
                         case (sub_opcode)
 
                             SUB_OP_PUSH: begin //push regs[rb] onto the stack
-                                mem_req <= 1'b1;
                                 mem_wq <= 1'b1;
                                 mem_is_load <= 1'b0;
                                 mem_is_stack <= 1'b1;
@@ -285,7 +282,6 @@ always @(posedge clk) begin
                             end
 
                             SUB_OP_POP: begin // pop value at sp and put in regs[rb]
-                                mem_req <= 1'b1;
                                 mem_wq <= 1'b0;
                                 mem_is_load <= 1'b1;
                                 mem_is_stack <= 1'b1;
@@ -384,6 +380,17 @@ always @(posedge clk) begin
                     pc <= pc + 16'd1;
                     state <= STATE_FETCH_REQ;
                 end
+            end
+
+            STATE_HALT: begin
+                halt <= 1'b1;
+                mem_req <= 1'b0;
+            end
+
+            default: begin
+                halt <= 1'b1;
+                mem_req <= 1'b0;
+                state <= STATE_HALT;
             end
         endcase
 
