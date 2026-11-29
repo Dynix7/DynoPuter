@@ -3,6 +3,8 @@
 
 localparam WORD_WIDTH = 16;
 localparam INSTRUCT_WIDTH = 16;
+localparam ADDR_WIDTH = 8; //for sram
+
 
 localparam OPCODE_MSB = 15;
 localparam OPCODE_LSB = 12;
