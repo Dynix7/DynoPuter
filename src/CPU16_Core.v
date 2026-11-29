@@ -75,11 +75,11 @@ wire [15:0] bitwise_or = regs[rb] | regs[rc];
 wire [15:0] bitwise_not = ~regs[rb];
 
 // shift left and right
-wire [15:0] shl_res = {regs[rb][14:0], 1'b0};
-wire shl_carry = regs[rb][15];
+wire [15:0] shl_res = {regs[rc][14:0], 1'b0};
+wire shl_carry = regs[rc][15];
 
-wire [15:0] shr_res = {1'b0, regs[rb][15:1]};
-wire shr_carry = regs[rb][0];
+wire [15:0] shr_res = {1'b0, regs[rc][15:1]};
+wire shr_carry = regs[rc][0];
 
 //start logic fr
 always @(posedge clk) begin
@@ -292,10 +292,10 @@ always @(posedge clk) begin
                                 state <= STATE_MEM_REQ;
                             end
 
-                            // Does bitwise of regs[rb] then stores in regs[ra]
+                            // Does shift of regs[rc] then stores in regs[rb]
                             SUB_OP_SHL: begin
-                                if (ra != 4'd0) begin
-                                    regs[ra] <= shl_res;
+                                if (rb != 4'd0) begin
+                                    regs[rb] <= shl_res;
                                 end
                                 flag_c <= shl_carry;
                                 flag_z <= (shl_res == 16'h0000);
@@ -304,8 +304,8 @@ always @(posedge clk) begin
                             end
 
                             SUB_OP_SHR: begin
-                                if (ra != 4'd0) begin
-                                    regs[ra] <= shr_res;
+                                if (rb != 4'd0) begin
+                                    regs[rb] <= shr_res;
                                 end
                                 flag_c <= shr_carry;
                                 flag_z <= (shr_res == 16'h0000);
@@ -313,12 +313,12 @@ always @(posedge clk) begin
                                 state <= STATE_FETCH_REQ;
                             end
 
-                            //moves value at rb to ra
+                            //moves value at rc to rb. aka rc -> rb
                             SUB_OP_MOV: begin 
-                                if (ra != 4'd0) begin
-                                    regs[ra] <= regs[rb];
+                                if (rb != 4'd0) begin
+                                    regs[rb] <= regs[rc];
                                 end
-                                flag_z <= (regs[rb] == 16'h0000);
+                                flag_z <= (regs[rc] == 16'h0000);
 
                                 pc <= pc + 16'd1;
                                 state <= STATE_FETCH_REQ;
@@ -356,7 +356,7 @@ always @(posedge clk) begin
                         if (ra != 4'd0 && !mem_is_stack) begin
                             regs[ra] <= mem_rdata;
                         end
-                        if (mem_is_stack) begin
+                        if (mem_is_stack && rg != 4'd0) begin
                             sp <= sp + 16'h0001; // increase stack pointer cuz value removed/popped
                             regs[rb] <= mem_rdata;
                         end
