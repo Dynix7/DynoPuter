@@ -100,7 +100,7 @@ always @(*) begin
         OP_XOR: alu_out = bitwise_xor;
         OP_AND: alu_out = bitwise_and;
         OP_OR: alu_out = bitwise_or;
-        OP_NOT: alu_otu = bitwise_not;
+        OP_NOT: alu_out = bitwise_not;
         OP_EXT: begin
             case (sub_opcode)
                 SUB_OP_SHL: alu_out = shl_res;
@@ -116,7 +116,7 @@ always @(*) begin
     endcase
 end
 
-wire alu_is_zero = (alu == 16'h0000);
+wire alu_is_zero = (alu_out == 16'h0000);
 
 //start logic fr
 always @(posedge clk or negedge rst_n) begin
@@ -193,10 +193,10 @@ always @(posedge clk or negedge rst_n) begin
                     //adds, reg[ra] = reg[rb] + reg[rc]
                     OP_ADD: begin
                         if (ra != 4'd0) begin
-                            regs[ra] <= sum17[15:0];
+                            regs[ra] <= alu_out;
                         end
                         flag_c <= sum17[16];
-                        flag_z <= (sum17[15:0] == 16'h0000);
+                        flag_z <= alu_is_zero;
 
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
@@ -206,10 +206,10 @@ always @(posedge clk or negedge rst_n) begin
                     // reg[ra] = reg[ra] + immediate
                     OP_ADDI: begin
                         if (ra != 4'd0) begin
-                            regs[ra] <= sum17[15:0];
+                            regs[ra] <= alu_out;
                         end
                         flag_c <= sum17[16];
-                        flag_z <= (sum17[15:0] == 16'h0000);
+                        flag_z <= alu_is_zero;
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
                     end
@@ -217,10 +217,10 @@ always @(posedge clk or negedge rst_n) begin
                     //reg[ra] = reg[rb] - reg[rc]
                     OP_SUB: begin
                         if (ra != 4'd0) begin
-                            regs[ra] <= sub17[15:0];
+                            regs[ra] <= alu_out;
                         end
                         flag_c <= sub17[16]; //1 means borrow
-                        flag_z <= (sub17[15:0] == 16'h0000);
+                        flag_z <= alu_is_zero;
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
                     end
@@ -228,9 +228,9 @@ always @(posedge clk or negedge rst_n) begin
                     //Bitwise Operations
                     OP_XOR: begin
                         if (ra != 4'd0) begin
-                            regs[ra] <= bitwise_xor;
+                            regs[ra] <= alu_out;
                         end
-                        flag_z <= (bitwise_xor == 16'h0000);
+                        flag_z <= alu_is_zero;
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
@@ -238,9 +238,9 @@ always @(posedge clk or negedge rst_n) begin
 
                     OP_AND: begin
                         if (ra != 4'd0) begin
-                            regs[ra] <= bitwise_and;
+                            regs[ra] <= alu_out;
                         end
-                        flag_z <= (bitwise_and == 16'h0000);
+                        flag_z <= alu_is_zero;
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
@@ -248,9 +248,9 @@ always @(posedge clk or negedge rst_n) begin
 
                     OP_OR: begin
                         if (ra != 4'd0) begin
-                            regs[ra] <= bitwise_or;
+                            regs[ra] <= alu_out;
                         end
-                        flag_z <= (bitwise_or == 16'h0000);
+                        flag_z <= alu_is_zero;
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
@@ -258,9 +258,9 @@ always @(posedge clk or negedge rst_n) begin
 
                     OP_NOT: begin
                         if (ra != 4'd0) begin
-                            regs[ra] <= bitwise_not;
+                            regs[ra] <= alu_out;
                         end
-                        flag_z <= (bitwise_not == 16'h0000);
+                        flag_z <= alu_is_zero;
                         flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
                         pc <= pc + 16'd1;
                         state <= STATE_FETCH_REQ;
@@ -328,20 +328,20 @@ always @(posedge clk or negedge rst_n) begin
                             // Does shift of regs[rc] then stores in regs[rb]
                             SUB_OP_SHL: begin
                                 if (rb != 4'd0) begin
-                                    regs[rb] <= shl_res;
+                                    regs[rb] <= alu_out;
                                 end
                                 flag_c <= shl_carry;
-                                flag_z <= (shl_res == 16'h0000);
+                                flag_z <= alu_is_zero;
                                 pc <= pc + 16'd1;
                                 state <= STATE_FETCH_REQ;
                             end
 
                             SUB_OP_SHR: begin
                                 if (rb != 4'd0) begin
-                                    regs[rb] <= shr_res;
+                                    regs[rb] <= alu_out;
                                 end
                                 flag_c <= shr_carry;
-                                flag_z <= (shr_res == 16'h0000);
+                                flag_z <= alu_is_zero;
                                 pc <= pc + 16'd1;
                                 state <= STATE_FETCH_REQ;
                             end
@@ -349,9 +349,9 @@ always @(posedge clk or negedge rst_n) begin
                             //moves value at rc to rb. aka rc -> rb
                             SUB_OP_MOV: begin 
                                 if (rb != 4'd0) begin
-                                    regs[rb] <= regs[rc];
+                                    regs[rb] <= alu_out;
                                 end
-                                flag_z <= (regs[rc] == 16'h0000);
+                                flag_z <= alu_is_zero;
 
                                 pc <= pc + 16'd1;
                                 state <= STATE_FETCH_REQ;
@@ -360,7 +360,7 @@ always @(posedge clk or negedge rst_n) begin
                             //compares rc vs rb
                             SUB_OP_CMP: begin
                                 flag_c <= sub17[16]; // flag_c = 1 when rc > rb
-                                flag_z <= (sub17[15:0] == 16'h0000);
+                                flag_z <= alu_is_zero;
 
                                 pc <= pc + 16'd1;
                                 state <= STATE_FETCH_REQ;
