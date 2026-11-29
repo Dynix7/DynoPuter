@@ -27,8 +27,8 @@ async def spi_write(dut, data_bytes):
 async def test_project(dut):
     dut._log.info("Start")
 
-    # Set the clock period to 20ns
-    clock = Clock(dut.clk, 20, units="ns")
+    # Set the clock period to 40ns
+    clock = Clock(dut.clk, 40, units="ns")
     cocotb.start_soon(clock.start())
     
     # Reset
