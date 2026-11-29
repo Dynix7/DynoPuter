@@ -127,6 +127,26 @@ always @(*) begin
     case (state)
         STATE_EXEC: begin
             next_pc = pc + 16'd1; //default is to increment 
+            
+            case (opcode)
+                //op codes where behavior diff from default
+                OP_JMP: next_pc = {4'd0, addr12};
+                OP_JZ: flag_z ? {4'd0, addr12} : (pc + 16'd1);
+                OP_JNZ: !flag_z ? {4'd0, addr12} : (pc + 16'd1);
+
+                OP_LOAD: next_pc = pc;
+                OP_STORE: next_pc = pc;
+                OP_SPECIAL_HALT: next_pc = pc;
+
+                OP_EXT: begin
+                    case (sub_opcde) 
+                        SUB_OP_PUSH: next_pc = pc;
+                        SUB_OP_POP: next_pc = pc;
+                        default: ext_pc = pc + 16'd1;
+                    endcase
+                end
+                default: next_pc = pc;
+            endcase
         end
     endcase
 end
