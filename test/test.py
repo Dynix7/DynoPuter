@@ -6,6 +6,22 @@ from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
 
 
+async def spi_write(dut, data_bytes):
+    dut.ui_in[0].value = 0; #low cs
+    await ClockCycles(dut.clk, 2)
+    for byte in data_bytes:
+        for bit in range(7,-1,-1):
+            dut.ui_in[2].value = (byte>>bit) & 1 #Mosi
+
+            await ClockCycles(dut.clk, 2)
+            dut.ui_in[1].value = 1 #clock high
+
+            await ClockCycles(dut.clk, 4)
+            dut.ui_in[1].value = 0 #clock low
+
+            await ClockCycles(dut.clk, 2)
+    await ClockCycles(dut.clk, 2)
+    dut.ui_in[0].value = 1 #cs high
 @cocotb.test()
 async def test_project(dut):
     dut._log.info("Start")
