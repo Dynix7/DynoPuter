@@ -55,5 +55,15 @@ reg [7:0] shift_reg;
 reg [7:0] rx_byte; // full byte
 reg byte_valid;
 
-
+always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+        bit_cnt <= 3'b000;
+        shift_reg <= 8'h00;
+        rx_byte <= 8'h00;
+        byte_valid <= 1'b0;
+    end else if (!cs_active) begin
+        bit_cnt <= 3'b000; //set bit count to zero
+        byte_valid <= 1'b0;
+    end
+end
 endmodule
