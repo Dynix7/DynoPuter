@@ -109,7 +109,7 @@ always @(*) begin
             case (sub_opcode)
                 SUB_OP_SHL: alu_out = shl_res;
                 SUB_OP_SHR: alu_out = shr_res;
-                SUB_OP_MOV: alu_out = regs[rc];
+                SUB_OP_MOV: alu_out = reg_c_data;
                 SUB_OP_CMP: alu_out = sub17[15:0];
                 
                 default: alu_out = 16'h0000;
@@ -190,7 +190,6 @@ always @(posedge clk or negedge rst_n) begin
         out_sig <= 1'b0;
         out_data <= {WORD_WIDTH{1'b0}};
 
-        regs[0] <= 16'h0000;
     end else begin
         out_sig <= 1'b0;
         
@@ -345,7 +344,7 @@ always @(posedge clk or negedge rst_n) begin
                         mem_is_load <= 1'b0;
                         mem_is_stack <= 1'b0;
 
-                        mem_wdata <= regs[ra];
+                        mem_wdata <= reg_a_data;
                         mem_addr <= {8'd0, imm8};
                         state <= STATE_MEM_REQ;
                     end
@@ -358,7 +357,7 @@ always @(posedge clk or negedge rst_n) begin
                                 mem_is_load <= 1'b0;
                                 mem_is_stack <= 1'b1;
 
-                                mem_wdata <= regs[rb];
+                                mem_wdata <= reg_b_data;
                                 mem_addr <= sp - 16'h0001;
                                 
                                 state <= STATE_MEM_REQ;
@@ -416,7 +415,7 @@ always @(posedge clk or negedge rst_n) begin
 
                             // takes value at rb as output
                             SUB_OP_OUT: begin
-                                out_data <= regs[rb];
+                                out_data <= reg_b_data;
                                 out_sig <= 1'b1;
                                 pc <= next_pc;
                                 state <= STATE_FETCH_REQ;
