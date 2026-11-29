@@ -4,6 +4,7 @@
  */
 
 `default_nettype none
+`include "defines.vh"
 
 module tt_um_Dynoputer (
     input  wire [7:0] ui_in,    // Dedicated inputs
@@ -29,8 +30,18 @@ module tt_um_Dynoputer (
 
 
   // itneterconnect wires
-
+  // SPI Programming
+  wire prog_active;
+  wire prog_mem_rq;
+  wire prog_mem_wq;
+  wire [ADRR_WIDTH-1:0] prog_mem_addr;
+  wire [WORD_WIDTH-1:0] prog_mem_wdata;
   
+  //cpu memory wires
+  wire cpu_mem_req;
+  wire cpu_mem_wq;
+  wire [15:0] cpu_mem_addr; //REMINDER to truncate down to a byte
+  wire [WORD_WIDTH-1:0] cpu_mem_data;
 
   // List all unused inputs to prevent warnings
   wire _unused = &{ena, clk, rst_n, 1'b0};
