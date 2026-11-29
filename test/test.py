@@ -51,20 +51,16 @@ async def test_project(dut):
         0xF6, 0x30, #OUT R3
         0xE0, 0x00  #HALT
     ]
-
-
     dut._log.info("Test project behavior")
 
-    # Set the input values you want to test
-    dut.ui_in.value = 20
-    dut.uio_in.value = 30
+    dut._log.info("programming cpu over spi")
+    await spi_write(dut, program)
+  
+    await ClockCycles(dut.clk, 40)
 
-    # Wait for one clock cycle to see the output values
-    await ClockCycles(dut.clk, 1)
+    dut._log.info(f"CPU Output Data: {dut.uo_out.value.integer}")
+    assert dut.uo_out.value.integer == 50, f"expect:50, got {dut.uo_out.value.integer}"
 
-    # The following assersion is just an example of how to check the output values.
-    # Change it to match the actual expected output of your module:
-    assert dut.uo_out.value == 50
+    assert (dut.uio_out.value.integer & 0x01) == 1, "no halt :("
 
-    # Keep testing the module by changing the input values, waiting for
-    # one or more clock cycles, and asserting the expected output values.
+    dut._log.info("test good good good sahur")
