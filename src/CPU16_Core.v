@@ -29,7 +29,6 @@ module CPU16_Core(
 );
 
 
-integer i; // for loops and stuff
 
 //state machine for cpu, mostly memory waiting slop
 localparam [2:0]
@@ -122,12 +121,10 @@ wire alu_is_zero = (alu_out == 16'h0000);
 reg [WORD_WIDTH-1:0] next_pc;
 
 always @(*) begin
-    next_pc = pc;
+    next_pc = pc + 16'd1;
     
     case (state)
         STATE_EXEC: begin
-            next_pc = pc + 16'd1; //default is to increment 
-            
             case (opcode)
                 //op codes where behavior diff from default
                 OP_JMP: next_pc = {4'd0, addr12};
@@ -142,16 +139,17 @@ always @(*) begin
                     case (sub_opcode) 
                         SUB_OP_PUSH: next_pc = pc;
                         SUB_OP_POP: next_pc = pc;
-                        default: next_pc = pc + 16'd1;
                     endcase
                 end
-                default: next_pc = pc;
+                default: next_pc = pc + 16'd1;
             endcase
         end
 
         STATE_MEM_WAIT: begin
             if (mem_ready) begin
                 next_pc = pc + 16'd1;
+            end else begin
+                next_pc = pc;
             end
         end
 
