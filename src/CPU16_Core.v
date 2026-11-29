@@ -342,7 +342,16 @@ always @(posedge clk) begin
                                 pc <= pc + 16'd1;
                                 state <= STATE_FETCH_REQ;
                             end
+
+                            default: begin //halts if nothing matches for sub_opcode
+                                halt <= 1'b1;
+                                state <= STATE_HALT;
+                            end
                         endcase
+                    end
+                    default: begin //halts if nothing matches for opcode
+                        halt <= 1'b1;
+                        state <= STATE_HALT;
                     end
                 endcase
             end
