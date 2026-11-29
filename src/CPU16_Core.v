@@ -118,6 +118,20 @@ end
 
 wire alu_is_zero = (alu_out == 16'h0000);
 
+//mux optimization for incrementing pc
+reg [WORD_WIDTH-1:0] next_pc;
+
+always @(*) begin
+    next_pc = pc;
+    
+    case (state)
+        STATE_EXEC: begin
+            next_pc = pc + 16'd1; //default is to increment 
+        end
+    endcase
+end
+
+
 //start logic fr
 always @(posedge clk or negedge rst_n) begin
     //resets everything to default
