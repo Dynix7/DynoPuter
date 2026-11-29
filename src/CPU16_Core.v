@@ -12,6 +12,11 @@ module CPU16_Core(
     input wire rst_n,
     input wire en,
 
+    //cpu control wires
+    input wire cpu_exec_req,
+    input wire [WORD_WIDTH-1:0] cpu_exec_addr,
+    input wire cpu_halt_req,
+
     output reg mem_req, // to request a read or write
     output reg mem_wq, // 1 for write and 0 to read
     output reg [WORD_WIDTH-1:0] mem_addr, // the target address
@@ -117,6 +122,25 @@ always @(posedge clk) begin
         end
     end else begin
         out_sig <= 1'b0;
+        
+        //cpu control stuff
+        if (cpu_halt_req) begin
+            halt <= 1'b1;
+            mem_req <= 1'b0;
+            mem_wq <= 1'b0;
+            mem_is_load <= 1'b0;
+            mem_is_stack <= 1'b0;
+            state <= STATE_HALT;
+        end else if (cpu_exec_req) begin
+            halt <= 1'b0;
+            pc <= cpu_exec_addr;
+            mem_req <= 1'b0;
+            mem_wq <= 1'b0;
+            mem_is_load <= 1'b0;
+            mem_is_stack <= 1'b0;
+            state <= STATE_FETCH_REQ;
+        end else begin
+
         //logic
         case (state)
             //request instruction
@@ -400,7 +424,7 @@ always @(posedge clk) begin
             end
         endcase
 
-
+        end
     end
 end
 
