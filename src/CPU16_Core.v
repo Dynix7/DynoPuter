@@ -37,8 +37,8 @@ reg [2:0] state;
 reg flag_z; //zero flag
 reg flag_c; //carry flag
 
-reg mem_is_load //1 = load, 0 = store
-reg mem_is_stack //1 = stack operation, 0 = no stack operation
+reg mem_is_load; //1 = load, 0 = store
+reg mem_is_stack; //1 = stack operation, 0 = no stack operation
 
 reg [WORD_WIDTH-1:0] instr; // instruction finally
 reg [WORD_WIDTH-1:0] regs [0:REG_SIZE-1];
@@ -276,7 +276,7 @@ always @(posedge clk) begin
                                 mem_is_stack <= 1'b1;
 
                                 mem_wdata <= regs[ra];
-                                mem_addr <= sp - 16'h0001
+                                mem_addr <= sp - 16'h0001;
                                 sp <= sp - 16'h0001;
                                 
                                 state <= STATE_MEM_REQ;
@@ -326,8 +326,8 @@ always @(posedge clk) begin
 
                             //compares rc vs rb
                             SUB_OP_CMP: begin
-                                flag_c = sub17[16]; // flag_c = 1 when rc > rb
-                                flag_z = (sub17[15:0] == 16'h0000);
+                                flag_c <= sub17[16]; // flag_c = 1 when rc > rb
+                                flag_z <= (sub17[15:0] == 16'h0000);
 
                                 pc <= pc + 16'd1;
                                 state <= STATE_FETCH_REQ;
@@ -363,7 +363,7 @@ always @(posedge clk) begin
                     mem_req <= 1'b0;
                     mem_wq <= 1'b0;
                     mem_is_load <= 1'b0;
-                    mem_is_stack <= 1'b1;
+                    mem_is_stack <= 1'b0;
 
                     pc <= pc + 16'd1;
                     state <= STATE_FETCH_REQ;
