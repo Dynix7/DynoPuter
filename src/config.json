@@ -75,6 +75,13 @@
     "u_sram_ctrl\\.sram_inst_1 VPWR VGND VDD VSS"
   ],
 
+  "PDN_CFG": "dir::pdn_cfg.tcl",
+  "PDN_CORE_VERTICAL_LAYER": "Metal4",
+  "PDN_CORE_HORIZONTAL_LAYER": "Metal3",
+  "PDN_VERTICAL_LAYER": "Metal4",
+  "PDN_HORIZONTAL_LAYER": "Metal3",
+  "PDN_RAIL_LAYER": "Metal1",
+
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
