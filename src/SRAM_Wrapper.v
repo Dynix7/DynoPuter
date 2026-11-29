@@ -9,8 +9,8 @@
 
 module SRAM_Wrapper(
     `ifdef USE_POWER_PINS
-    inout wire VPWR,
-    inout wire VGND,
+    inout wire VDD,
+    inout wire VSS,
     `endif
     input wire clk,
     input wire rst_n,
@@ -34,8 +34,8 @@ wire [7:0] data_low; // second/low 8 bits of data
 reg req_seen;
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_1(
     `ifdef USE_POWER_PINS
-    .VDD(VPWR),
-    .VSS(VGND),
+    .VDD(VDD),
+    .VSS(VSS),
     `endif
 	.CLK(clk),
 	.CEN(cen),
@@ -48,8 +48,8 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_1(
 
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_0(
     `ifdef USE_POWER_PINS
-    .VDD(VPWR),
-    .VSS(VGND),
+    .VDD(VDD),
+    .VSS(VSS),
     `endif
 	.CLK(clk),
 	.CEN(cen),

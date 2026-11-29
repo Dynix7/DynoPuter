@@ -88,9 +88,9 @@
       "sdf": {}
     }
   },
-  "PDN_MACRO_CONNECTIONS": [
-    "u_sram_ctrl\\.sram_inst_0 VPWR VGND VDD VSS",
-    "u_sram_ctrl\\.sram_inst_1 VPWR VGND VDD VSS"
+"PDN_MACRO_CONNECTIONS": [
+    "u_sram_ctrl\\.sram_inst_0 VDD VSS VDD VSS",
+    "u_sram_ctrl\\.sram_inst_1 VDD VSS VDD VSS"
   ],
 
   "PDN_CFG": "dir::pdn_cfg.tcl",
@@ -120,7 +120,7 @@
   "//": "Absolute die size",
   "FP_SIZING": "absolute",
 
-  "GRT_ALLOW_CONGESTION": 0,
+  "GRT_ALLOW_CONGESTION": 1,
 
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,

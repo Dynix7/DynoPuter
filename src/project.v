@@ -8,8 +8,8 @@
 
 module tt_um_Dynoputer (
     `ifdef USE_POWER_PINS
-    inout wire VPWR,
-    inout wire VGND,
+    inout wire VDD,
+    inout wire VSS,
     `endif
     input  wire [7:0] ui_in,    // Dedicated inputs
     output wire [7:0] uo_out,   // Dedicated outputs
@@ -104,8 +104,8 @@ module tt_um_Dynoputer (
 
   SRAM_Wrapper u_sram_ctrl (
     `ifdef USE_POWER_PINS
-    .VPWR(VPWR),
-    .VGND(VGND),
+    .VDD(VDD),
+    .VSS(VSS),
     `endif
     .clk(clk),
     .rst_n(rst_n),
