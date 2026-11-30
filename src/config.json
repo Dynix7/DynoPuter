@@ -31,7 +31,7 @@
 
   "//": "Here are some of the variables you may want to change:",
 
-  "PL_TARGET_DENSITY_PCT": 20,
+  "PL_TARGET_DENSITY_PCT": 15,
   "GRT_OVERFLOW_ITERATIONS": 100,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
