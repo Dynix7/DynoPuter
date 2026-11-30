@@ -9,7 +9,9 @@ I pursued this project as a follow up to one of my previous projetcs, being a Ch
 
 This project is sponsored by Hack Club ASIC (a program helping high school students fabricate their own custom silicon chips).
 
+<img width="10758" height="7370" alt="chip" src="https://github.com/user-attachments/assets/e38a5cb1-4dae-41e3-bdad-1bd1191638f2" />
 
+<img width="1859" height="863" alt="wiresfr" src="https://github.com/user-attachments/assets/4eb1333d-5fe8-45b2-8277-e8a56e54c1ff" />
 
 # ARCHITECTURE 
 
@@ -79,11 +81,15 @@ Extended operations utilize the `RA` field as a sub-opcode:
 
 ### 2. CPU16_Core.v
 The CPU is built around an explicit multi-cycle finite state machine:
-* **STATE_FETCH_REQ**: Requests memory at `pc`
-* **STATE_FETCH_WAIT**: Awaits `mem_ready` handshake from SRAM
+* **STATE_FETCH_REQ**: Requests memory at `pc` 
+* **STATE_FETCH_WAIT**: Awaits `mem_ready` handshake from SRAM Wrapper
 * **STATE_EXEC**: Decodes opcode, performs ALU operations, does branching, and queues memory operations
 * **STATE_MEM_REQ & STATE_MEM_WAIT**: Performs data load, store, push, or pop operations with SRAM.
 * **STATE_HALT**: Halts clock execution, and raises `cpu_halt` pin.
+
+* For optimization it features a muxed ALU output in a separate always @() loop to reduce the amount of flip flops.
+* There is also a mux for the program counter in a separate always @() loop to advance the pc depending on the instruction.
+* The Stack Pointer starts at the top (255) and grows down, it points at the last space with data stored.
 
 ### 3. SPI_Programmer.v
 Allows  programs into on-chip SRAM via SPI:
@@ -91,10 +97,18 @@ Allows  programs into on-chip SRAM via SPI:
 * Detects clock edges and deserializes bits into bytes using an 8-bit shift register.
 * **Protocol**: The first byte received is the target SRAM address. The following bytes are assembled into 16-bit (High Byte, then Low Byte) and  then written into SRAM. Pulling `CS_n` HIGH releases the CPU to execute.
 
+* It is also split into a state machine: STATE_ADDR, STATE_BYTE_HIGH, STATE_BYTE_LOW, and STATE_MEM_WAIT.
+- The STATE_ADDR is for the SPI programmer to specify a start location in SRAM for the program
+- The STATE_BYTE_HIGH is waiting for the first high byte
+- The STATE_BYTE_LOW is waiting for the lower byte. Once it is received, it will send a memory request through the SRAM wrapper
+- The STATE_MEM_WAIT is just waiting for the SRAM to send back the `mem_ready` handshake. 
+  
+
 ### 4. SRAM_Wrapper.v
 Interfaces with two open-source [GF180MCU 256×8 SRAM macros](https://github.com/RTimothyEdwards/gf180mcu_ocd_ip_sram):
 * sram_inst_0: Stores Low Byte (`D[7:0]`).
 * sram_inst_1: Stores High Byte (`D[15:8]`).
+* This allows for the CPU to address 16 bits with one address and prevents a multi-cycle instruction fetch 
 * Generates a 1-cycle `mem_ready` handshake acknowledging reads and writes.
 
 ---
@@ -134,3 +148,21 @@ Automated testing is performed using **Cocotb** in test.py:
    * `0xF630` = `OUT R3` (Output R3 to external pins)
    * `0xE000` = `HALT` (Halt CPU)
 3. **Execution**: `CS_n` is brought HIGH. The CPU leaves reset, executes the loaded program from address `0x00`, outputs `50` (`0x32`) onto `uo_out`, and halts with `uio_out[0] == 1`.
+
+**QSPI Programming**
+This image is of the GTK wave that is the CPU being programmed by the test program over SPI.
+<img width="1594" height="361" alt="gtkwave1" src="https://github.com/user-attachments/assets/6ee9be29-8a96-49f9-9a36-701f1c3b91ed" />
+
+**Outputs**
+Image of the CPU outputting 50 to it's pins and entering a halt state.
+<img width="1588" height="339" alt="gtkwave2" src="https://github.com/user-attachments/assets/976e4984-9bb4-4c7d-9c8a-98be5715b32c" />
+
+# FPGA Verification
+Using FPGAs.online by Tiny Tapeout I was able to get my CPU running on real hardware. I ran the FPGA_test.py program on it and it passed the test.
+<img width="606" height="566" alt="fpga2" src="https://github.com/user-attachments/assets/f5240d60-3ba0-4d08-9733-d6a7b2b1f364" />
+<img width="624" height="566" alt="fpga1" src="https://github.com/user-attachments/assets/ed9a1f9b-8b57-433b-aa18-b9eca84a61f2" />
+
+# Conclusion
+I really enjoyed working on this project as it built on top of my Chip-8 emulator project and made me consider factors that go into actual hardware. I had to learn about clocks, logic, and the general workflow for getting a production file (through many hours with Librelane). For a future project I definitely want to work on a 32-bit CPU with more memory than what I have else since it feels a bit limiting. I also want to work on having it boot from a SPI Flash chip. Overall, I would say this is a project I'm really proud of.
+
+
