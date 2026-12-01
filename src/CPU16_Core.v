@@ -25,6 +25,7 @@ module CPU16_Core(
     output reg halt, //high when halted
     output reg out_sig, // pulse when io out
     output reg [WORD_WIDTH-1:0] out_data, //16 bit so might only use first 8 bits or change to [7:0] later
+    input wire [7:0] in_data, //input pins
     output reg [WORD_WIDTH-1:0] pc
 );
 
@@ -144,7 +145,7 @@ always @(*) begin
                     case (sub_opcode) 
                         SUB_OP_PUSH: next_pc = pc;
                         SUB_OP_POP: next_pc = pc;
-                        
+
                         default: next_pc = pc + 16'd1;
                     endcase
                 end
@@ -426,6 +427,13 @@ always @(posedge clk or negedge rst_n) begin
                                 state <= STATE_FETCH_REQ;
                             end
 
+                            SUB_OP_IN: begin
+                                if (rb != 4'd0) begin
+                                    regs[rb] <= {8'h00, in_data};
+                                end
+                                pc <= next_pc;
+                                state <= STATE_FETCH_REQ;
+                            end
                             default: begin //halts if nothing matches for sub_opcode
                                 halt <= 1'b1;
                                 state <= STATE_HALT;

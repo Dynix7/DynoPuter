@@ -26,7 +26,7 @@ module tt_um_Dynoputer (
 
   wire cpu_run_en = ena && cpu_en_input;
 
-  assign uio_oe = 8'b11111111; // all set to output
+  assign uio_oe = 8'b00001111; // 4 output, 4 input
 
 
   // itneterconnect wires
@@ -59,8 +59,9 @@ module tt_um_Dynoputer (
   wire [7:0] mem_addr = prog_active ? prog_mem_addr : cpu_mem_addr[7:0];
   wire [15:0] mem_wdata = prog_active ? prog_mem_wdata : cpu_mem_wdata;
   
+
   wire cpu_rst_n = rst_n && !prog_active; // resets when programmer active
-  
+  wire [7:0] cpu_inputs = {2'b00, uio_in[7:4], ui_in[7:6]};
 
   SPI_Programmer spi_programmer(
     .clk(clk),
@@ -95,6 +96,7 @@ module tt_um_Dynoputer (
     .halt(cpu_halt),
     .out_sig(cpu_out_sig),
     .out_data(cpu_out_data),
+    .in_data(cpu_inputs),
     .pc(cpu_pc)
   );
 
@@ -130,9 +132,10 @@ module tt_um_Dynoputer (
   assign uio_out[1] = cpu_out_sig;
   assign uio_out[2] = prog_active;
   assign uio_out[3] = sram_ready;
-  assign uio_out[7:4] = cpu_pc[3:0]; 
+  assign uio_out[7:4] = 4'b0000; // low cuz they're being used inputs
+  
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{ui_in[7:6], uio_in, 1'b0};
+  wire _unused = &{uio_in[3:0], 1'b0};
 
 endmodule
