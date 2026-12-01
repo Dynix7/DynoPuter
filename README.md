@@ -126,13 +126,17 @@ Dynoputer uses standard Tiny Tapeout pins as follows:
 | **`ui_in[3]`** | `cpu_en` | Input | CPU Run Enable (1 = Run, 0 = Pause fetch) |
 | **`ui_in[4]`** | `byte_select` | Input | 0 = Display Low Byte `[7:0]`, 1 = High Byte `[15:8]` |
 | **`ui_in[5]`** | `debug_select`| Input | 0 = Display `OUT` data register, 1 = Display `PC` |
-| **`ui_in[7:6]`**| `spare` | Input | Unused / Tied low |
-| **`uo_out[7:0]`**| `out_d[7:0]`| Output | Full 8-bit data output bus (latched `OUT` instruction data or `PC`) |
-| **`uio_out[0]`**| `cpu_halt` | Output | High when CPU executes `HALT` (`0xE000`) |
-| **`uio_out[1]`**| `out_sig` | Output | Pulses high for 1 clock cycle when `OUT` executes |
-| **`uio_out[2]`**| `prog_active` | Output | High while SPI programming is active |
-| **`uio_out[3]`**| `mem_ready` | Output | Memory read/write handshake signal |
-| **`uio_out[7:4]`**|`pc[3:0]` | Output | Real-time lower 4 bits of Program Counter |
+| **`ui_in[6]`** | `in_d0` | Input | General-purpose data input bit 0 (used by `IN` instruction) |
+| **`ui_in[7]`** | `in_d1` | Input | General-purpose data input bit 1 (used by `IN` instruction) |
+| **`uo_out[7:0]`** | `out_d[7:0]` | Output | Full 8-bit data output bus (latched `OUT` instruction data or `PC`) |
+| **`uio[0]`** | `cpu_halt` | Output | High when CPU executes `HALT` (`0xE000`) |
+| **`uio[1]`** | `out_sig` | Output | Pulses high for 1 clock cycle when `OUT` executes |
+| **`uio[2]`** | `prog_active`| Output | High while SPI programming is active |
+| **`uio[3]`** | `mem_ready` | Output | Internal memory read/write handshake signal |
+| **`uio[4]`** | `in_d2` | Input | General-purpose data input bit 2 (used by `IN` instruction) |
+| **`uio[5]`** | `in_d3` | Input | General-purpose data input bit 3 (used by `IN` instruction) |
+| **`uio[6]`** | `in_d4` | Input | General-purpose data input bit 4 (used by `IN` instruction) |
+| **`uio[7]`** | `in_d5` | Input | General-purpose data input bit 5 (used by `IN` instruction) |
 
 ---
 
