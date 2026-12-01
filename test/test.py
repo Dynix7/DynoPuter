@@ -28,7 +28,7 @@ async def test_project(dut):
     dut._log.info("Start")
 
     # Set the clock period to 40ns
-    clock = Clock(dut.clk, 40, units="ns")
+    clock = Clock(dut.clk, 25, units="ns")
     cocotb.start_soon(clock.start())
     
     # Reset
