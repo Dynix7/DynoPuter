@@ -60,13 +60,14 @@ Extended operations utilize the `RA` field as a sub-opcode:
 
 | Mnemonic | Sub-Op | Operand | Description |
 | :--- | :---: | :--- | :--- |
-| **PUSH** | `0x0` | `RB` | Pushes `R[RB]` to stack address `SP - 1`|
-| **POP** | `0x1` | `RB` | Pops value at `SP` into `R[RB]`|
-| **SHL** | `0x2` | `RB, RC` | `R[RB] = R[RC] << 1`.|
-| **SHR** | `0x3` | `RB, RC` | `R[RB] = R[RC] >> 1`|
-| **MOV** | `0x4` | `RB, RC` | `R[RB] = R[RC]` |
-| **CMP** | `0x5` | `RB, RC` | Compares `R[RB] - R[RC]` |
-| **OUT** | `0x6` | `RB` | Outputs `R[RB]` to external output pins |
+| **PUSH** | `0x0` | `RB` | Pushes `R[RB]` to stack address `SP - 1` |
+| **POP**  | `0x1` | `RB` | Pops value at `SP` into `R[RB]` |
+| **SHL**  | `0x2` | `RB, RC` | `R[RB] = R[RC] << 1` |
+| **SHR**  | `0x3` | `RB, RC` | `R[RB] = R[RC] >> 1` |
+| **MOV**  | `0x4` | `RB, RC` | `R[RB] = R[RC]` |
+| **CMP**  | `0x5` | `RB, RC` | Compares `R[RB] - R[RC]` |
+| **OUT**  | `0x6` | `RB` | Outputs `R[RB]` to external output pins |
+| **IN**   | `0x7` | `RB` | Reads external input pins into `R[RB]` (`R[RB] = {8'h00, in_data}`) |
 
 
 
