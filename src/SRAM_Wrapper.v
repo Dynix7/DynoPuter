@@ -22,7 +22,7 @@ module SRAM_Wrapper(
 
 wire cen = ~mem_req; //chip enable, oppsite of mem_req
 wire gwen = ~(mem_req & mem_wq); // global write enable
-wire [7:0] wen = 8'h00; // bit mask all zero cuz write to entire byte
+wire [7:0] wen = (mem_req && mem_wq) ? 8'h00 : 8'hFF; // bit mask all zero cuz write to entire byte when write
 
 wire [7:0] data_high; // first/high 8 bits of data
 wire [7:0] data_low; // second/low 8 bits of data

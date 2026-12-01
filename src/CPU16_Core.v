@@ -28,7 +28,7 @@ module CPU16_Core(
     output reg [WORD_WIDTH-1:0] pc
 );
 
-
+integer i;
 
 //state machine for cpu, mostly memory waiting slop
 localparam [2:0]
@@ -47,7 +47,7 @@ reg mem_is_load; //1 = load, 0 = store
 reg mem_is_stack; //1 = stack operation, 0 = no stack operation
 
 reg [WORD_WIDTH-1:0] instr; // instruction finally
-reg [WORD_WIDTH-1:0] regs [1:REG_SIZE-1];
+reg [WORD_WIDTH-1:0] regs [0:REG_SIZE-1];
 reg [WORD_WIDTH-1:0] sp; //stack pointer, points to last occupied addressed
 
 //Decoding the instruction
@@ -144,6 +144,8 @@ always @(*) begin
                     case (sub_opcode) 
                         SUB_OP_PUSH: next_pc = pc;
                         SUB_OP_POP: next_pc = pc;
+                        
+                        default: next_pc = pc + 16'd1;
                     endcase
                 end
                 default: next_pc = pc + 16'd1;
@@ -190,6 +192,9 @@ always @(posedge clk or negedge rst_n) begin
         out_sig <= 1'b0;
         out_data <= {WORD_WIDTH{1'b0}};
 
+        for (i = 0; i < REG_SIZE; i = i + 1) begin
+            regs[i] <= 16'h0000;
+        end
     end else begin
         out_sig <= 1'b0;
         
