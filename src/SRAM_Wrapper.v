@@ -24,8 +24,10 @@ wire cen = ~mem_req; //chip enable, oppsite of mem_req
 wire gwen = ~(mem_req & mem_wq); // global write enable
 wire [7:0] wen = (mem_req && mem_wq) ? 8'h00 : 8'hFF; // bit mask all zero cuz write to entire byte when write
 
-wire [7:0] data_high; // first/high 8 bits of data
-wire [7:0] data_low; // second/low 8 bits of data
+wire [7:0] data_byte3; // MSB
+wire [7:0] data_byte2;
+wire [7:0] data_byte1; // 
+wire [7:0] data_byte0; // LSB
 
 reg req_seen;
 
@@ -36,7 +38,7 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_3(
 	.WEN(wen),
 	.A(mem_addr),
 	.D(mem_wdata[15:8]),
-	.Q(data_high)
+	.Q(data_byte3)
 );
 
 
@@ -47,7 +49,7 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_2(
 	.WEN(wen),
 	.A(mem_addr),
 	.D(mem_wdata[15:8]),
-	.Q(data_high)
+	.Q(data_byte2)
 );
 
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_1(
@@ -57,7 +59,7 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_1(
 	.WEN(wen),
 	.A(mem_addr),
 	.D(mem_wdata[15:8]),
-	.Q(data_high)
+	.Q(data_byte1)
 );
 
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_0(
@@ -68,10 +70,10 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_0(
 	.WEN(wen),
 	.A(mem_addr),
 	.D(mem_wdata[7:0]),
-	.Q(data_low)
+	.Q(data_byte0)
 );
 
-assign mem_rdata = {data_high, data_low};
+assign mem_rdata = {data_byte3, data_byte2, data_byte1, data_byte0};
 
 always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
