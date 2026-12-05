@@ -7,7 +7,7 @@
 `default_nettype none
 `include "defines.vh"
 
-module CPU16_Core(
+module CPU32_Core(
     input wire clk,
     input wire rst_n,
     input wire en,

@@ -7,7 +7,7 @@
   "VERILOG_FILES": [
     "dir::defines.vh",
     "dir::project.v",
-    "dir::CPU16_Core.v",
+    "dir::CPU32_Core.v",
     "dir::SRAM_Wrapper.v",
     "dir::SPI_Programmer.v"
   ],

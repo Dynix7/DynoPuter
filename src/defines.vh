@@ -11,19 +11,27 @@ localparam WORD_WIDTH = 32;
 localparam INSTRUCT_WIDTH = 32;
 localparam ADDR_WIDTH = 8; //for sram
 
+// 6 bits
+localparam OPCODE_MSB = 31;
+localparam OPCODE_LSB = 26;
 
-localparam OPCODE_MSB = 15;
-localparam OPCODE_LSB = 12;
+//5 bits each
+localparam RA_MSB = 25;
+localparam RA_LSB = 21;
 
-localparam RA_MSB = 11;
-localparam RA_LSB = 8;
+localparam RB_MSB = 20;
+localparam RB_LSB = 16;
 
-localparam RB_MSB = 7;
-localparam RB_LSB = 4;
+localparam RC_MSB = 15;
+localparam RC_LSB = 11;
 
-localparam RC_MSB = 3;
-localparam RC_LSB = 0;
+// 16 bit immediate
+localparam IMM_MSB = 15;
+localparam IMM_LSB = 0;
 
+//26 bits for address
+localparam ADDR_MSB = 25;
+localparam ADDR_LSB = 0;
 
 // Main Opcodes
 //alu operatations
@@ -65,7 +73,7 @@ localparam SUB_OP_IN = 4'h7;
 localparam SP_START = 16'h00FF; //grows down
 
 //register stuff
-localparam REG_SIZE = 16;
-localparam REG_0 = 16'd0;
+localparam REG_SIZE = 32;
+localparam REG_0 = 32'd0;
 
 `endif
