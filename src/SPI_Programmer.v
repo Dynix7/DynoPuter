@@ -92,7 +92,9 @@ STATE_BYTE_0 = 2'd4, //low byte
 STATE_MEM_WAIT = 2'd5; //write to SRAM
 
 reg [2:0] state;
-reg [7:0] byte_high_reg;
+reg [7:0] byte_3_reg;
+reg [7:0] byte_2_reg;
+reg [7:0] byte_1_reg;
 
 always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -119,17 +121,32 @@ always @(posedge clk or negedge rst_n) begin
                 end
             end
 
-            STATE_BYTE_HIGH: begin
+            STATE_BYTE_3: begin
                 if (byte_valid) begin
-                    byte_high_reg <= rx_byte;
-                    state <= STATE_BYTE_LOW;
+                    byte_3_reg <= rx_byte;
+                    state <= STATE_BYTE_2;
                 end
             end
 
-            STATE_BYTE_LOW: begin
+            STATE_BYTE_2: begin
+                if (byte_valid) begin
+                    byte_2_reg <= rx_byte;
+                    state <= STATE_BYTE_1;
+                end
+            end
+
+            STATE_BYTE_1: begin
+                if (byte_valid) begin
+                    byte_1_reg <= rx_byte;
+                    state <= STATE_BYTE_0;
+                end
+            end
+
+
+            STATE_BYTE_0: begin
                 if (byte_valid) begin
                     // we have full byte so send request to write
-                    mem_wdata <= {byte_high_reg, rx_byte};
+                    mem_wdata <= {byte_3_reg, byte_2_reg, byte_1_reg, rx_byte};
                     mem_req <= 1'b1;
                     mem_wq <= 1'b1;
                     state <= STATE_MEM_WAIT;
@@ -143,7 +160,7 @@ always @(posedge clk or negedge rst_n) begin
                     mem_wq <= 1'b0;
                     mem_addr <= mem_addr + 1'd1; // move to next memory address
 
-                    state <= STATE_BYTE_HIGH;
+                    state <= STATE_BYTE_3;
                 end
             end
 

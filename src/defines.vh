@@ -7,8 +7,8 @@
 `ifndef DEFINES_VH
 `define DEFINES_VH
 
-localparam WORD_WIDTH = 16;
-localparam INSTRUCT_WIDTH = 16;
+localparam WORD_WIDTH = 32;
+localparam INSTRUCT_WIDTH = 32;
 localparam ADDR_WIDTH = 8; //for sram
 
 
