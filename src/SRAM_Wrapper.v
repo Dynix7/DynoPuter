@@ -14,8 +14,8 @@ module SRAM_Wrapper(
     input wire mem_req,
     input wire mem_wq, //1 for write and 0 to read
     input wire [7:0] mem_addr,
-    input wire [15:0] mem_wdata,
-    output wire [15:0] mem_rdata,
+    input wire [31:0] mem_wdata,
+    output wire [31:0] mem_rdata,
 
     output reg mem_ready
 );
@@ -37,7 +37,7 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_3(
 	.GWEN(gwen),
 	.WEN(wen),
 	.A(mem_addr),
-	.D(mem_wdata[15:8]),
+	.D(mem_wdata[31:24]),
 	.Q(data_byte3)
 );
 
@@ -48,7 +48,7 @@ gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_2(
 	.GWEN(gwen),
 	.WEN(wen),
 	.A(mem_addr),
-	.D(mem_wdata[15:8]),
+	.D(mem_wdata[23:16]),
 	.Q(data_byte2)
 );
 
