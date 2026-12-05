@@ -16,12 +16,15 @@ localparam OPCODE_MSB = 31;
 localparam OPCODE_LSB = 26;
 
 //5 bits each
+//destination
 localparam RA_MSB = 25;
 localparam RA_LSB = 21;
 
+//target
 localparam RB_MSB = 20;
 localparam RB_LSB = 16;
 
+//target
 localparam RC_MSB = 15;
 localparam RC_LSB = 11;
 
@@ -74,23 +77,30 @@ localparam OP_POP = 6'h15;
 
 
 //branching conditonals
-localparam OP_JMP = 6'h7;
-localparam OP_JZ = 6'h8;
-localparam OP_JNZ = 6'h9;
+localparam OP_JMP = 6'h16;
+localparam OP_JMP_PTR = 6'h17; // pc = Rb
+localparam OP_BEQ = 6'h18; // if Rb == Rc branch, PC += imm16;
+localparam OP_BNE = 6'h19; // if Rb != Rc branch, PC += imm16;
+localparam OP_BLT = 6'h1A; // if Rb < Rc branch, PC += imm16;
+localparam OP_BGE = 6'h1B; // if Rb >= Rc branch, PC += imm16;
+
+localparam OP_BLTU = 6'h1C; // if Rb < Rc branch, PC += imm16; unsigned version
+localparam OP_BGEU = 6'h1D; // if Rb >= Rc branch, PC += imm16; unsigned version
 
 
 // subroutines we so back frfr 
-localparam OP_CALL = 6'h;
-localparam OP_RET = 6'h;
+localparam OP_CALL = 6'h1E; //push pc + 1 to stack, pc == addr26
+localparam OP_RET = 6'h1F; // pop pc from stack
 
 
 // Register operations
-localparam OP_MOV = 6'h4;
-localparam OP_CMP = 6'h5;
+localparam OP_MOV = 6'h20;
+localparam OP_CMP = 6'h21;
 
 //IO
-localparam OP_OUT = 6'h6; 
-localparam OP_IN = 6'h7;
+localparam OP_IN = 6'h22;
+localparam OP_OUT = 6'h23; 
+
 
 //stack pointer start
 localparam SP_START = 16'hFF; //grows down
