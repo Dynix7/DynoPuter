@@ -83,46 +83,49 @@ wire [WORD_WIDTH-1:0] mult_res = reg_b_data * reg_c_data;
 //bitwise
 wire [WORD_WIDTH-1:0] bitwise_xor = reg_b_data ^ reg_c_data;
 wire [WORD_WIDTH-1:0] bitwise_and = reg_b_data & reg_c_data;
+wire [WORD_WIDTH-1:0] bitwise_andi = reg_b_data & {16'h0000, imm16};
 wire [WORD_WIDTH-1:0] bitwise_or = reg_b_data | reg_c_data;
 wire [WORD_WIDTH-1:0] bitwise_not = ~reg_b_data;
 
 // shift left and right
-wire [WORD_WIDTH-1:0] shl_res = {reg_c_data[14:0], 1'b0};
-wire shl_carry = reg_c_data[15];
+wire [WORD_WIDTH-1:0] shl_res = reg_b_data << reg_c_data[4:0];
+wire shl_carry = reg_c_data[31];
 
-wire [WORD_WIDTH-1:0] shr_res = {1'b0, reg_c_data[15:1]};
+wire [WORD_WIDTH-1:0] shr_res = reg_b_data >> reg_c_data[4:0];
 wire shr_carry = reg_c_data[0];
 
+wire [WORD_WIDTH-1:0] sra_res = $signed(reg_b_data) >>> reg_c_data[4:0]; // for signed values so it extends the bit
 
 //alu mux for outputs for optimization
-reg [15:0] alu_out;
+reg [WORD_WIDTH-1:0] alu_out;
 
 always @(*) begin
     case (opcode)
-        OP_ADD: alu_out = sum17[15:0];
-        OP_ADDI: alu_out = sum17[15:0];
-        OP_SUB: alu_out = sub17[15:0];
+        OP_ADD: alu_out = sum33[WORD_WIDTH-1:0];
+        OP_ADDI: alu_out = sum33[WORD_WIDTH-1:0];
+        OP_SUB: alu_out = sub33[WORD_WIDTH-1:0];
+        OP_MUL: alu_out = mult_res;
 
         OP_XOR: alu_out = bitwise_xor;
         OP_AND: alu_out = bitwise_and;
+        OP_AND_IMM = alu_out = bitwise_andi;
         OP_OR: alu_out = bitwise_or;
         OP_NOT: alu_out = bitwise_not;
-        OP_EXT: begin
-            case (sub_opcode)
-                SUB_OP_SHL: alu_out = shl_res;
-                SUB_OP_SHR: alu_out = shr_res;
-                SUB_OP_MOV: alu_out = reg_c_data;
-                SUB_OP_CMP: alu_out = sub17[15:0];
-                
-                default: alu_out = 16'h0000;
-            endcase
-        end
 
-        default: alu_out = 16'h0000; 
+        SUB_OP_SHL: alu_out = shl_res;
+        SUB_OP_SHR: alu_out = shr_res;
+        
+        SUB_OP_MOV: alu_out = reg_c_data;
+        SUB_OP_CMP: alu_out = sub17[15:0];
+                
+
+
+
+        default: alu_out = 32'h00000000; 
     endcase
 end
 
-wire alu_is_zero = (alu_out == 16'h0000);
+wire alu_is_zero = (alu_out == 32'h00000000);
 
 //mux optimization for incrementing pc
 reg [WORD_WIDTH-1:0] next_pc;
