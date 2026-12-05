@@ -83,13 +83,15 @@ always @(posedge clk or negedge rst_n) begin
 end
 
 //states for reading bytes or writing to mem, etc
-localparam [1:0]
+localparam [2:0]
 STATE_ADDR = 2'd0, //set target write address
-STATE_BYTE_HIGH = 2'd1, //high byte
-STATE_BYTE_LOW = 2'd2, //low byte
-STATE_MEM_WAIT = 2'd3; //write to SRAM
+STATE_BYTE_3 = 2'd1,//MSB byte
+STATE_BYTE_2 = 2'd2, 
+STATE_BYTE_1 = 2'd3, 
+STATE_BYTE_0 = 2'd4, //low byte
+STATE_MEM_WAIT = 2'd5; //write to SRAM
 
-reg [1:0] state;
+reg [2:0] state;
 reg [7:0] byte_high_reg;
 
 always @(posedge clk or negedge rst_n) begin
