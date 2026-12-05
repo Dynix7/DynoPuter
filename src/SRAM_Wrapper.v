@@ -28,6 +28,28 @@ wire [7:0] data_high; // first/high 8 bits of data
 wire [7:0] data_low; // second/low 8 bits of data
 
 reg req_seen;
+
+gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_3(
+	.CLK(clk),
+	.CEN(cen),
+	.GWEN(gwen),
+	.WEN(wen),
+	.A(mem_addr),
+	.D(mem_wdata[15:8]),
+	.Q(data_high)
+);
+
+
+gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_2(
+	.CLK(clk),
+	.CEN(cen),
+	.GWEN(gwen),
+	.WEN(wen),
+	.A(mem_addr),
+	.D(mem_wdata[15:8]),
+	.Q(data_high)
+);
+
 gf180mcu_ocd_ip_sram__sram256x8m8wm1 sram_inst_1(
 	.CLK(clk),
 	.CEN(cen),
