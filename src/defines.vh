@@ -35,42 +35,55 @@ localparam ADDR_LSB = 0;
 
 // Main Opcodes
 //alu operatations
-localparam OP_NOP = 4'h0;
-localparam OP_ADD = 4'h1;
-localparam OP_SUB = 4'h2;
-localparam OP_ADDI = 4'h3;
+localparam OP_NOP = 6'h00;
+localparam OP_HALT = 6'h01;
 
-//memory operations and stuff
-localparam OP_LOAD = 4'h4;
-localparam OP_STORE = 4'h5;
-localparam OP_LI = 4'h6;
+localparam OP_ADD = 6'h02;
+localparam OP_SUB = 6'h03;
+localparam OP_ADDI = 6'h04;
+localparam OP_MUL = 6'h05; // possible multiplier if i have time
 
-//branching conditonals
-localparam OP_JMP = 4'h7;
-localparam OP_JZ = 4'h8;
-localparam OP_JNZ = 4'h9;
 
 //bitwise operations
-localparam OP_XOR = 4'hA;
-localparam OP_AND = 4'hB;
-localparam OP_OR = 4'hC;
-localparam OP_NOT = 4'hD;
+localparam OP_XOR = 6'h06;
+localparam OP_AND = 6'h07;
+localparam OP_AND_IMM = 6'h08;
+localparam OP_OR = 6'h09;
+localparam OP_NOT = 6'h0A;
 
-localparam OP_SPECIAL_HALT = 4'hE; //basically halt for now, might reassign later
 
-localparam OP_EXT = 4'hF;
+//shifts
+localparam OP_SHL = 6'h0B;
+localparam OP_SHR = 6'h0C;
+localparam OP_SRA = 6'h0D; //signed shift right, implement if i have time
+
+//memory operations and stuff
+localparam OP_LOAD = 6'h4;
+localparam OP_STORE = 6'h5;
+localparam OP_LI = 6'h6;
+
+//branching conditonals
+localparam OP_JMP = 6'h7;
+localparam OP_JZ = 6'h8;
+localparam OP_JNZ = 6'h9;
+
+
+
+
+localparam OP_SPECIAL_HALT = 6'hE; //basically halt for now, might reassign later
+
+localparam OP_EXT = 6'hF;
 //Extended op codes
-localparam SUB_OP_PUSH = 4'h0;
-localparam SUB_OP_POP = 4'h1;
-localparam SUB_OP_SHL = 4'h2;
-localparam SUB_OP_SHR = 4'h3;
-localparam SUB_OP_MOV = 4'h4;
-localparam SUB_OP_CMP = 4'h5;
-localparam SUB_OP_OUT = 4'h6; // output opcode, might remove later tho
-localparam SUB_OP_IN = 4'h7;
+localparam SUB_OP_PUSH = 6'h0;
+localparam SUB_OP_POP = 6'h1;
+
+localparam SUB_OP_MOV = 6'h4;
+localparam SUB_OP_CMP = 6'h5;
+localparam SUB_OP_OUT = 6'h6; // output opcode, might remove later tho
+localparam SUB_OP_IN = 6'h7;
 
 //stack pointer start
-localparam SP_START = 16'h00FF; //grows down
+localparam SP_START = 16'hFF; //grows down
 
 //register stuff
 localparam REG_SIZE = 32;
