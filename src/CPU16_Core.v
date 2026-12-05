@@ -35,10 +35,9 @@ integer i;
 localparam [2:0]
     STATE_FETCH_REQ = 3'd0, //fetch operations
     STATE_FETCH_WAIT = 3'd1,
-    STATE_EXEC = 3'd2,
-    STATE_MEM_REQ = 3'd3, //memory operations
-    STATE_MEM_WAIT = 3'd4,
-    STATE_HALT = 3'd5;
+    STATE_EXEC = 3'd2, 
+    STATE_MEM_WAIT = 3'd3,
+    STATE_HALT = 3'd4;
 
 reg [2:0] state;
 reg flag_z; //zero flag
@@ -337,28 +336,31 @@ always @(posedge clk or negedge rst_n) begin
 
                     //Read/write memory
                     OP_LOAD: begin
+                        mem_req <= 1'b1;
                         mem_wq <= 1'b0;
                         mem_is_load <= 1'b1;
                         mem_is_stack <= 1'b0;
 
                         mem_addr <= {8'd0, imm8};
-                        state <= STATE_MEM_REQ;
+                        state <= STATE_MEM_WAIT;
                     end
 
                     OP_STORE: begin
+                        mem_req <= 1'b1;
                         mem_wq <= 1'b1;
                         mem_is_load <= 1'b0;
                         mem_is_stack <= 1'b0;
 
                         mem_wdata <= reg_a_data;
                         mem_addr <= {8'd0, imm8};
-                        state <= STATE_MEM_REQ;
+                        state <= STATE_MEM_WAIT;
                     end
 
                     OP_EXT: begin
                         case (sub_opcode)
 
                             SUB_OP_PUSH: begin //push regs[rb] onto the stack
+                                mem_req <= 1'b1;
                                 mem_wq <= 1'b1;
                                 mem_is_load <= 1'b0;
                                 mem_is_stack <= 1'b1;
@@ -366,16 +368,17 @@ always @(posedge clk or negedge rst_n) begin
                                 mem_wdata <= reg_b_data;
                                 mem_addr <= sp - 16'h0001;
                                 
-                                state <= STATE_MEM_REQ;
+                                state <= STATE_MEM_WAIT;
                             end
 
                             SUB_OP_POP: begin // pop value at sp and put in regs[rb]
+                                mem_req <= 1'b1;
                                 mem_wq <= 1'b0;
                                 mem_is_load <= 1'b1;
                                 mem_is_stack <= 1'b1;
 
                                 mem_addr <= sp;
-                                state <= STATE_MEM_REQ;
+                                state <= STATE_MEM_WAIT;
                             end
 
                             // Does shift of regs[rc] then stores in regs[rb]
@@ -447,10 +450,6 @@ always @(posedge clk or negedge rst_n) begin
                 endcase
             end
 
-            STATE_MEM_REQ: begin
-                mem_req <= 1'b1;
-                state <= STATE_MEM_WAIT;
-            end
 
             STATE_MEM_WAIT: begin
                 if (mem_ready) begin
