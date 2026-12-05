@@ -68,8 +68,8 @@ localparam OP_LUI = 6'h0F; //load upper 16
 localparam OP_LOAD = 6'h10;
 localparam OP_STORE = 6'h11;
 
-localparam OP_LDR_PTR = 6'12; //Ra = mem[Rb]
-localparam OP_STR_PTR = 6'13; //mem[Ra] = Rb
+localparam OP_LDR_PTR = 6'h12; //Ra = mem[Rb]
+localparam OP_STR_PTR = 6'h13; //mem[Ra] = Rb
 
 //Stack Operations
 localparam OP_PUSH = 6'h14;
@@ -103,7 +103,7 @@ localparam OP_OUT = 6'h23;
 
 
 //stack pointer start
-localparam SP_START = 16'hFF; //grows down
+localparam SP_START = 32'hFF; //grows down
 
 //register stuff
 localparam REG_SIZE = 32;

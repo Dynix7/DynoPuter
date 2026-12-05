@@ -112,14 +112,15 @@ always @(*) begin
         OP_OR: alu_out = bitwise_or;
         OP_NOT: alu_out = bitwise_not;
 
-        SUB_OP_SHL: alu_out = shl_res;
-        SUB_OP_SHR: alu_out = shr_res;
-        
-        SUB_OP_MOV: alu_out = reg_c_data;
-        SUB_OP_CMP: alu_out = sub17[15:0];
+        OP_SHL: alu_out = shl_res;
+        OP_SHR: alu_out = shr_res;
+        OP_SRA: alu_out = sra_res;
+
+        OP_LI: alu_out = {16'h0000, imm16};
+        OP_LUI: lu_out = {imm16, 16'h0000};
+        OP_MOV: alu_out = reg_c_data;
+        OP_CMP: alu_out = sub33[WORD_WIDTH-1:0];
                 
-
-
 
         default: alu_out = 32'h00000000; 
     endcase
@@ -240,7 +241,7 @@ always @(posedge clk or negedge rst_n) begin
 
                     //loads 8 bit immediate to reg[ra]
                     OP_LI: begin
-                        if (ra != 4'd0) begin // prevents writing to reg[0] cuz its a zero register
+                        if (ra != 5'd0) begin // prevents writing to reg[0] cuz its a zero register
                             regs[ra] <= {8'd0, imm8}; // converts to 8 bit to 16 bit before
                         end
                         pc <= next_pc;
@@ -249,7 +250,7 @@ always @(posedge clk or negedge rst_n) begin
 
                     //adds, reg[ra] = reg[rb] + reg[rc]
                     OP_ADD: begin
-                        if (ra != 4'd0) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         flag_c <= sum17[16];
@@ -262,7 +263,7 @@ always @(posedge clk or negedge rst_n) begin
                     
                     // reg[ra] = reg[ra] + immediate
                     OP_ADDI: begin
-                        if (ra != 4'd0) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         flag_c <= sum17[16];
@@ -273,7 +274,7 @@ always @(posedge clk or negedge rst_n) begin
 
                     //reg[ra] = reg[rb] - reg[rc]
                     OP_SUB: begin
-                        if (ra != 4'd0) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         flag_c <= sub17[16]; //1 means borrow
@@ -284,7 +285,7 @@ always @(posedge clk or negedge rst_n) begin
 
                     //Bitwise Operations
                     OP_XOR: begin
-                        if (ra != 4'd0) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         flag_z <= alu_is_zero;
@@ -294,7 +295,7 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     OP_AND: begin
-                        if (ra != 4'd0) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         flag_z <= alu_is_zero;
@@ -304,7 +305,7 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     OP_OR: begin
-                        if (ra != 4'd0) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         flag_z <= alu_is_zero;
@@ -314,7 +315,7 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     OP_NOT: begin
-                        if (ra != 4'd0) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         flag_z <= alu_is_zero;
@@ -388,7 +389,7 @@ always @(posedge clk or negedge rst_n) begin
 
                             // Does shift of regs[rc] then stores in regs[rb]
                             SUB_OP_SHL: begin
-                                if (rb != 4'd0) begin
+                                if (rb != 5'd0) begin
                                     regs[rb] <= alu_out;
                                 end
                                 flag_c <= shl_carry;
@@ -398,7 +399,7 @@ always @(posedge clk or negedge rst_n) begin
                             end
 
                             SUB_OP_SHR: begin
-                                if (rb != 4'd0) begin
+                                if (rb != 5'd0) begin
                                     regs[rb] <= alu_out;
                                 end
                                 flag_c <= shr_carry;
@@ -409,7 +410,7 @@ always @(posedge clk or negedge rst_n) begin
 
                             //moves value at rc to rb. aka rc -> rb
                             SUB_OP_MOV: begin 
-                                if (rb != 4'd0) begin
+                                if (rb != 5'd0) begin
                                     regs[rb] <= alu_out;
                                 end
                                 flag_z <= alu_is_zero;
@@ -436,7 +437,7 @@ always @(posedge clk or negedge rst_n) begin
                             end
 
                             SUB_OP_IN: begin
-                                if (rb != 4'd0) begin
+                                if (rb != 5'd0) begin
                                     regs[rb] <= {8'h00, in_data};
                                 end
                                 pc <= next_pc;
@@ -459,12 +460,12 @@ always @(posedge clk or negedge rst_n) begin
             STATE_MEM_WAIT: begin
                 if (mem_ready) begin
                     if (mem_is_load) begin
-                        if (ra != 4'd0 && !mem_is_stack) begin
+                        if (ra != 5'd0 && !mem_is_stack) begin
                             regs[ra] <= mem_rdata;
                         end
                         if (mem_is_stack) begin
                             sp <= sp + 16'h0001; // increase stack pointer cuz value removed/popped
-                            if (rb != 4'd0) begin
+                            if (rb != 5'd0) begin
                                 regs[rb] <= mem_rdata;
                             end
                         end
