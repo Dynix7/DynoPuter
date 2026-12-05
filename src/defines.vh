@@ -57,10 +57,21 @@ localparam OP_SHL = 6'h0B;
 localparam OP_SHR = 6'h0C;
 localparam OP_SRA = 6'h0D; //signed shift right, implement if i have time
 
+//immediate loads
+localparam OP_LI = 6'h0E; //load lower 16
+localparam OP_LUI = 6'h0F; //load upper 16
+
 //memory operations and stuff
-localparam OP_LOAD = 6'h4;
-localparam OP_STORE = 6'h5;
-localparam OP_LI = 6'h6;
+localparam OP_LOAD = 6'h10;
+localparam OP_STORE = 6'h11;
+
+localparam OP_LDR_PTR = 6'12; //Ra = mem[Rb]
+localparam OP_STR_PTR = 6'13; //mem[Ra] = Rb
+
+//Stack Operations
+localparam OP_PUSH = 6'h14;
+localparam OP_POP = 6'h15;
+
 
 //branching conditonals
 localparam OP_JMP = 6'h7;
@@ -68,19 +79,18 @@ localparam OP_JZ = 6'h8;
 localparam OP_JNZ = 6'h9;
 
 
+// subroutines we so back frfr 
+localparam OP_CALL = 6'h;
+localparam OP_RET = 6'h;
 
 
-localparam OP_SPECIAL_HALT = 6'hE; //basically halt for now, might reassign later
+// Register operations
+localparam OP_MOV = 6'h4;
+localparam OP_CMP = 6'h5;
 
-localparam OP_EXT = 6'hF;
-//Extended op codes
-localparam SUB_OP_PUSH = 6'h0;
-localparam SUB_OP_POP = 6'h1;
-
-localparam SUB_OP_MOV = 6'h4;
-localparam SUB_OP_CMP = 6'h5;
-localparam SUB_OP_OUT = 6'h6; // output opcode, might remove later tho
-localparam SUB_OP_IN = 6'h7;
+//IO
+localparam OP_OUT = 6'h6; 
+localparam OP_IN = 6'h7;
 
 //stack pointer start
 localparam SP_START = 16'hFF; //grows down
