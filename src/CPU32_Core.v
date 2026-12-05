@@ -24,7 +24,7 @@ module CPU32_Core(
     //IO out and debug
     output reg halt, //high when halted
     output reg out_sig, // pulse when io out
-    output reg [WORD_WIDTH-1:0] out_data, //16 bit so might only use first 8 bits or change to [7:0] later
+    output reg [WORD_WIDTH-1:0] out_data, //32 bit, might just decide to use lower 16 bits
     input wire [7:0] in_data, //input pins
     output reg [WORD_WIDTH-1:0] pc
 );
@@ -51,32 +51,31 @@ reg [WORD_WIDTH-1:0] regs [0:REG_SIZE-1];
 reg [WORD_WIDTH-1:0] sp; //stack pointer, points to last occupied addressed
 
 //Decoding the instruction
-wire [3:0] opcode = instr[OPCODE_MSB:OPCODE_LSB]; //opcode mentioned
-wire [3:0] sub_opcode = instr[RA_MSB:RA_LSB];
+wire [5:0] opcode = instr[OPCODE_MSB:OPCODE_LSB]; //opcode mentioned
 
-wire [3:0] ra = instr[RA_MSB:RA_LSB];
-wire [3:0] rb = instr[RB_MSB:RB_LSB];
-wire [3:0] rc = instr[RC_MSB:RC_LSB];
+wire [4:0] ra = instr[RA_MSB:RA_LSB];
+wire [4:0] rb = instr[RB_MSB:RB_LSB];
+wire [4:0] rc = instr[RC_MSB:RC_LSB];
 
 
-wire [15:0] reg_a_data = (ra == 4'd0) ? 16'h0000 : regs[ra];
-wire [15:0] reg_b_data = (rb == 4'd0) ? 16'h0000 : regs[rb];
-wire [15:0] reg_c_data = (rc == 4'd0) ? 16'h0000 : regs[rc];
+wire [WORD_WIDTH-1:0] reg_a_data = (ra == 5'd0) ? 32'h0000 : regs[ra];
+wire [WORD_WIDTH-1:0] reg_b_data = (rb == 5'd0) ? 32'h0000 : regs[rb];
+wire [WORD_WIDTH-1:0] reg_c_data = (rc == 5'd0) ? 32'h0000 : regs[rc];
 
-wire[7:0] imm8 = instr[7:0]; //for instructions like ADDI
-wire[11:0] addr12 = instr[11:0]; // jump instructions and memory
+wire[15:0] imm16 = instr[IMM_MSB:IMM_LSB]; //for instructions like ADDI
+wire[25:0] addr26 = instr[ADDR_MSB:ADDR_LSB]; // jump instructions and memory
 
 
 // wires for alu operations
 
 //addition
-wire [15:0] addi_imm_ext = {{8{imm8[7]}}, imm8};
-wire [15:0] alu_add_op1  = (opcode == OP_ADDI) ? reg_a_data : reg_b_data;
-wire [15:0] alu_add_op2  = (opcode == OP_ADDI) ? addi_imm_ext : reg_c_data;
-wire [16:0] sum17 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // account for the overflow for addition
+wire [WORD_WIDTH-1:0] addi_imm_ext = {{16{imm16[15]}}, imm16};
+wire [WORD_WIDTH-1:0] alu_add_op1  = (opcode == OP_ADDI) ? reg_a_data : reg_b_data;
+wire [WORD_WIDTH-1:0] alu_add_op2  = (opcode == OP_ADDI) ? addi_imm_ext : reg_c_data;
+wire [WORD_WIDTH:0] sum17 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // account for the overflow for addition
 
 //subtraction
-wire [16:0] sub17 = {1'b0, reg_b_data} - {1'b0, reg_c_data};
+wire [WORD_WIDTH:0] sub17 = {1'b0, reg_b_data} - {1'b0, reg_c_data};
 
 //bitwise
 wire [15:0] bitwise_xor = reg_b_data ^ reg_c_data;
