@@ -84,12 +84,12 @@ end
 
 //states for reading bytes or writing to mem, etc
 localparam [2:0]
-STATE_ADDR = 2'd0, //set target write address
-STATE_BYTE_3 = 2'd1,//MSB byte
-STATE_BYTE_2 = 2'd2, 
-STATE_BYTE_1 = 2'd3, 
-STATE_BYTE_0 = 2'd4, //low byte
-STATE_MEM_WAIT = 2'd5; //write to SRAM
+STATE_ADDR = 3'd0, //set target write address
+STATE_BYTE_3 = 3'd1,//MSB byte
+STATE_BYTE_2 = 3'd2, 
+STATE_BYTE_1 = 3'd3, 
+STATE_BYTE_0 = 3'd4, //low byte
+STATE_MEM_WAIT = 3'd5; //write to SRAM
 
 reg [2:0] state;
 reg [7:0] byte_3_reg;
@@ -103,7 +103,9 @@ always @(posedge clk or negedge rst_n) begin
         mem_req <= 1'b0;
         mem_wq <= 1'b0;
         mem_wdata <= {WORD_WIDTH{1'b0}};
-        byte_high_reg <= 8'h00;
+        byte_3_reg <= 8'h00;
+        byte_2_reg <= 8'h00;
+        byte_1_reg <= 8'h00;
     end else if (!cs_active) begin
         state <= STATE_ADDR;
         mem_req <= 1'b0;
@@ -117,7 +119,7 @@ always @(posedge clk or negedge rst_n) begin
                 
                 if (byte_valid) begin
                     mem_addr <= rx_byte;
-                    state <= STATE_BYTE_HIGH;
+                    state <= STATE_BYTE_3;
                 end
             end
 
