@@ -58,9 +58,9 @@ wire [4:0] rb = instr[RB_MSB:RB_LSB];
 wire [4:0] rc = instr[RC_MSB:RC_LSB];
 
 
-wire [WORD_WIDTH-1:0] reg_a_data = (ra == 5'd0) ? 32'h0000 : regs[ra];
-wire [WORD_WIDTH-1:0] reg_b_data = (rb == 5'd0) ? 32'h0000 : regs[rb];
-wire [WORD_WIDTH-1:0] reg_c_data = (rc == 5'd0) ? 32'h0000 : regs[rc];
+wire [WORD_WIDTH-1:0] reg_a_data = (ra == 5'd0) ? 32'd0 : regs[ra];
+wire [WORD_WIDTH-1:0] reg_b_data = (rb == 5'd0) ? 32'd0 : regs[rb];
+wire [WORD_WIDTH-1:0] reg_c_data = (rc == 5'd0) ? 32'd0 : regs[rc];
 
 wire[15:0] imm16 = instr[IMM_MSB:IMM_LSB]; //for instructions like ADDI
 wire[25:0] addr26 = instr[ADDR_MSB:ADDR_LSB]; // jump instructions and memory
@@ -72,22 +72,25 @@ wire[25:0] addr26 = instr[ADDR_MSB:ADDR_LSB]; // jump instructions and memory
 wire [WORD_WIDTH-1:0] addi_imm_ext = {{16{imm16[15]}}, imm16};
 wire [WORD_WIDTH-1:0] alu_add_op1  = (opcode == OP_ADDI) ? reg_a_data : reg_b_data;
 wire [WORD_WIDTH-1:0] alu_add_op2  = (opcode == OP_ADDI) ? addi_imm_ext : reg_c_data;
-wire [WORD_WIDTH:0] sum17 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // account for the overflow for addition
+
+wire [WORD_WIDTH:0] sum33 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // account for the overflow for addition
 
 //subtraction
-wire [WORD_WIDTH:0] sub17 = {1'b0, reg_b_data} - {1'b0, reg_c_data};
+wire [WORD_WIDTH:0] sub33 = {1'b0, reg_b_data} - {1'b0, reg_c_data};
+
+wire [WORD_WIDTH-1:0] mult_res = reg_b_data * reg_c_data;
 
 //bitwise
-wire [15:0] bitwise_xor = reg_b_data ^ reg_c_data;
-wire [15:0] bitwise_and = reg_b_data & reg_c_data;
-wire [15:0] bitwise_or = reg_b_data | reg_c_data;
-wire [15:0] bitwise_not = ~reg_b_data;
+wire [WORD_WIDTH-1:0] bitwise_xor = reg_b_data ^ reg_c_data;
+wire [WORD_WIDTH-1:0] bitwise_and = reg_b_data & reg_c_data;
+wire [WORD_WIDTH-1:0] bitwise_or = reg_b_data | reg_c_data;
+wire [WORD_WIDTH-1:0] bitwise_not = ~reg_b_data;
 
 // shift left and right
-wire [15:0] shl_res = {reg_c_data[14:0], 1'b0};
+wire [WORD_WIDTH-1:0] shl_res = {reg_c_data[14:0], 1'b0};
 wire shl_carry = reg_c_data[15];
 
-wire [15:0] shr_res = {1'b0, reg_c_data[15:1]};
+wire [WORD_WIDTH-1:0] shr_res = {1'b0, reg_c_data[15:1]};
 wire shr_carry = reg_c_data[0];
 
 
@@ -192,7 +195,7 @@ always @(posedge clk or negedge rst_n) begin
         out_data <= {WORD_WIDTH{1'b0}};
 
         for (i = 0; i < REG_SIZE; i = i + 1) begin
-            regs[i] <= 16'h0000;
+            regs[i] <= 32'd0;
         end
     end else begin
         out_sig <= 1'b0;
