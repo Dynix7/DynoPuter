@@ -265,18 +265,9 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     // halts
-                    OP_SPECIAL_HALT: begin
+                    OP_HALT: begin
                         halt <= 1'b1;
                         state <= STATE_HALT;
-                    end
-
-                    //loads 8 bit immediate to reg[ra]
-                    OP_LI: begin
-                        if (ra != 5'd0) begin // prevents writing to reg[0] cuz its a zero register
-                            regs[ra] <= {8'd0, imm8}; // converts to 8 bit to 16 bit before
-                        end
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
                     end
 
                     //adds, reg[ra] = reg[rb] + reg[rc]
@@ -284,13 +275,35 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_c <= sum17[16];
+                        flag_c <= sum33[33];
                         flag_z <= alu_is_zero;
 
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
 
                     end
+
+                    //reg[ra] = reg[rb] - reg[rc]
+                    OP_SUB: begin
+                        if (ra != 5'd0) begin
+                            regs[ra] <= alu_out;
+                        end
+                        flag_c <= sub33[33]; //1 means borrow
+                        flag_z <= alu_is_zero;
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+                    
+                    //loads 8 bit immediate to reg[ra]
+                    OP_LI: begin
+                        if (ra != 5'd0) begin // prevents writing to reg[0] cuz its a zero register
+                            regs[ra] <= {8'd0, imm8}; // converts to 16bit to 32bit
+                        end
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+
                     
                     // reg[ra] = reg[ra] + immediate
                     OP_ADDI: begin
@@ -303,16 +316,7 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    //reg[ra] = reg[rb] - reg[rc]
-                    OP_SUB: begin
-                        if (ra != 5'd0) begin
-                            regs[ra] <= alu_out;
-                        end
-                        flag_c <= sub17[16]; //1 means borrow
-                        flag_z <= alu_is_zero;
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
+
 
                     //Bitwise Operations
                     OP_XOR: begin
