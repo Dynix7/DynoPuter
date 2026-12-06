@@ -294,6 +294,17 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_FETCH_REQ;
                     end
                     
+                    // reg[ra] = reg[ra] + immediate
+                    OP_ADDI: begin
+                        if (ra != 5'd0) begin
+                            regs[ra] <= alu_out;
+                        end
+                        flag_c <= sum33[33];
+                        flag_z <= alu_is_zero;
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
                     //loads 8 bit immediate to reg[ra]
                     OP_LI: begin
                         if (ra != 5'd0) begin // prevents writing to reg[0] cuz its a zero register
@@ -304,19 +315,13 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
 
-                    
-                    // reg[ra] = reg[ra] + immediate
-                    OP_ADDI: begin
+                    OP_MUL: begin
                         if (ra != 5'd0) begin
-                            regs[ra] <= alu_out;
+                            regs[ra] <= reg_b_data * reg_c_data;
                         end
-                        flag_c <= sum17[16];
-                        flag_z <= alu_is_zero;
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
-
-
 
                     //Bitwise Operations
                     OP_XOR: begin
