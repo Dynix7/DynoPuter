@@ -516,8 +516,8 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     OP_MOV: begin 
-                        if (rb != 5'd0) begin
-                            regs[rb] <= alu_out;
+                        if (ra != 5'd0) begin
+                            regs[ra] <= alu_out;
                         end
                         flag_z <= alu_is_zero;
 
@@ -533,93 +533,22 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    OP_EXT: begin
-                        case (sub_opcode)
-
-                            SUB_OP_PUSH: begin //push regs[rb] onto the stack
-                                mem_req <= 1'b1;
-                                mem_wq <= 1'b1;
-                                mem_is_load <= 1'b0;
-                                mem_is_stack <= 1'b1;
-
-                                mem_wdata <= reg_b_data;
-                                mem_addr <= sp - 16'h0001;
-                                
-                                state <= STATE_MEM_WAIT;
-                            end
-
-                            SUB_OP_POP: begin // pop value at sp and put in regs[rb]
-                                mem_req <= 1'b1;
-                                mem_wq <= 1'b0;
-                                mem_is_load <= 1'b1;
-                                mem_is_stack <= 1'b1;
-
-                                mem_addr <= sp;
-                                state <= STATE_MEM_WAIT;
-                            end
-
-                            // Does shift of regs[rc] then stores in regs[rb]
-                            SUB_OP_SHL: begin
-                                if (rb != 5'd0) begin
-                                    regs[rb] <= alu_out;
-                                end
-                                flag_c <= shl_carry;
-                                flag_z <= alu_is_zero;
-                                pc <= next_pc;
-                                state <= STATE_FETCH_REQ;
-                            end
-
-                            SUB_OP_SHR: begin
-                                if (rb != 5'd0) begin
-                                    regs[rb] <= alu_out;
-                                end
-                                flag_c <= shr_carry;
-                                flag_z <= alu_is_zero;
-                                pc <= next_pc;
-                                state <= STATE_FETCH_REQ;
-                            end
-
-                            //moves value at rc to rb. aka rc -> rb
-                            SUB_OP_MOV: begin 
-                                if (rb != 5'd0) begin
-                                    regs[rb] <= alu_out;
-                                end
-                                flag_z <= alu_is_zero;
-
-                                pc <= next_pc;
-                                state <= STATE_FETCH_REQ;
-                            end
-
-                            //compares rc vs rb
-                            SUB_OP_CMP: begin
-                                flag_c <= sub17[16]; // flag_c = 1 when rc > rb
-                                flag_z <= alu_is_zero;
-
-                                pc <= next_pc;
-                                state <= STATE_FETCH_REQ;
-                            end
-
-                            // takes value at rb as output
-                            SUB_OP_OUT: begin
-                                out_data <= reg_b_data;
-                                out_sig <= 1'b1;
-                                pc <= next_pc;
-                                state <= STATE_FETCH_REQ;
-                            end
-
-                            SUB_OP_IN: begin
-                                if (rb != 5'd0) begin
-                                    regs[rb] <= {8'h00, in_data};
-                                end
-                                pc <= next_pc;
-                                state <= STATE_FETCH_REQ;
-                            end
-                            default: begin //halts if nothing matches for sub_opcode
-                                halt <= 1'b1;
-                                state <= STATE_HALT;
-                            end
-                        endcase
+                    OP_OUT: begin
+                        out_data <= reg_b_data;
+                        out_sig <= 1'b1;
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
                     end
+
+                    OP_IN: begin
+                        if (rb != 5'd0) begin
+                            regs[ra] <= {24'h00, in_data};
+                        end
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+
                     default: begin //halts if nothing matches for opcode
                         halt <= 1'b1;
                         state <= STATE_HALT;
@@ -630,26 +559,18 @@ always @(posedge clk or negedge rst_n) begin
 
             STATE_MEM_WAIT: begin
                 if (mem_ready) begin
-                    if (mem_is_load) begin
-                        if (ra != 5'd0 && !mem_is_stack) begin
-                            regs[ra] <= mem_rdata;
-                        end
-                        if (mem_is_stack) begin
-                            sp <= sp + 16'h0001; // increase stack pointer cuz value removed/popped
-                            if (rb != 5'd0) begin
-                                regs[rb] <= mem_rdata;
-                            end
-                        end
-                    end else if (mem_is_stack) begin
-                        sp <= sp - 16'h0001;
+                    if ((opcode == OP_LOAD || opcode == OP_LDR_PTR || opcode == OP_POP) && ra != 5'd0) begin
+                        regs[ra] <= mem_rdata;
+                    end else if (opcode == OP_PUSH || opcode == OP_CALL) begin
+                        sp <= sp - 32'd1;
+                    end else if (opcode == OP_POP || OP_RET) begin
+                        sp <= sp + 32'd1;
                     end
+
                     mem_req <= 1'b0;
                     mem_wq <= 1'b0;
-                    mem_is_load <= 1'b0;
-                    mem_is_stack <= 1'b0;
-
                     pc <= next_pc;
-                    state <= STATE_FETCH_REQ;
+                    STATE <= STATE_FETCH_REQ;
                 end
             end
 
