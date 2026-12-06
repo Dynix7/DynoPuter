@@ -432,7 +432,31 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_MEM_WAIT;
                     end
 
-                    
+                    OP_STR_PTR: begin
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b1;
+
+                        mem_addr <= reg_a_data;
+                        mem_wdata <= reg_b_data;
+                        state <= STATE_MEM_WAIT;
+                    end
+
+                    OP_PUSH: begin
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b1;
+
+                        mem_wdata <= reg_b_data;
+                        mem_addr <= sp - 32'd1;
+                        state <= STATE_MEM_WAIT
+                    end
+
+                    OP_POP: begin
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b0;
+
+                        mem_addr <= sp;
+                        state <= STATE_MEM_WAIT;
+                    end
                     //Jumps
                     OP_JMP: begin
                         pc <= next_pc;
