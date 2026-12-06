@@ -342,18 +342,6 @@ always @(posedge clk or negedge rst_n) begin
                         pc <= next_pc;
                         state = STATE_FETCH_REQ;
                     end
-                    
-                    //loads 8 bit immediate to reg[ra]
-                    OP_LI: begin
-                        if (ra != 5'd0) begin // prevents writing to reg[0] cuz its a zero register
-                            regs[ra] <= {8'd0, imm8}; // converts to 16bit to 32bit
-                        end
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-
-
 
                     OP_OR: begin
                         if (ra != 5'd0) begin
@@ -374,6 +362,18 @@ always @(posedge clk or negedge rst_n) begin
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
+                    
+                    //loads 8 bit immediate to reg[ra]
+                    OP_LI: begin
+                        if (ra != 5'd0) begin // prevents writing to reg[0] cuz its a zero register
+                            regs[ra] <= {8'd0, imm8}; // converts to 16bit to 32bit
+                        end
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+
+
 
                     //Jumps
                     OP_JMP: begin
