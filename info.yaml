@@ -3,9 +3,9 @@ project:
   title:        "Dynoputer"      # Project title
   author:       "Johnny Chen"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "16 Bit CPU"      # One line description of what your project does
+  description:  "32 Bit CPU"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     25000000       # Clock frequency in Hz (or 0 if not applicable)
+  clock_hz:     16000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 340x160 uM.
   tiles: "4x4"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
@@ -19,7 +19,7 @@ project:
   source_files:
     - "defines.vh"
     - "project.v"
-    - "CPU16_Core.v"
+    - "CPU32_Core.v"
     - "SRAM_Wrapper.v"
     - "SPI_Programmer.v"
 
@@ -31,10 +31,10 @@ pinout:
   ui[1]: "spi_sclk"
   ui[2]: "spi_mosi"
   ui[3]: "cpu_en"
-  ui[4]: "byte_select"
-  ui[5]: "debug_select"
-  ui[6]: "in_d0"
-  ui[7]: "in_d1"
+  ui[4]: "byte_select0"
+  ui[5]: "byte_select1"
+  ui[6]: "debug_select"
+  ui[7]: "in_d0"
 
   # Outputs
   uo[0]: "out_d0"
@@ -51,10 +51,10 @@ pinout:
   uio[1]: "out_sig"
   uio[2]: "prog_active"
   uio[3]: "mem_ready"
-  uio[4]: "in_d2"
-  uio[5]: "in_d3"
-  uio[6]: "in_d4"
-  uio[7]: "in_d5"
+  uio[4]: "in_d1"
+  uio[5]: "in_d2"
+  uio[6]: "in_d3"
+  uio[7]: "in_d4"
 
 # Do not change!
 yaml_version: 6

@@ -77,7 +77,7 @@ wire [WORD_WIDTH:0] sum33 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // accoun
 //subtraction
 wire [WORD_WIDTH:0] sub33 = {1'b0, reg_b_data} - {1'b0, reg_c_data};
 
-wire [WORD_WIDTH-1:0] mult_res = reg_b_data * reg_c_data;
+wire [WORD_WIDTH-1:0] mult_res = 32'd0;
 
 //bitwise
 wire [WORD_WIDTH-1:0] bitwise_xor = reg_b_data ^ reg_c_data;
@@ -304,7 +304,7 @@ always @(posedge clk or negedge rst_n) begin
 
                     OP_MUL: begin
                         if (ra != 5'd0) begin
-                            regs[ra] <= reg_b_data * reg_c_data;
+                            regs[ra] <= alu_out;
                         end
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
