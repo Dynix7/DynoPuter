@@ -57,7 +57,7 @@ wire [4:0] rb = instr[RB_MSB:RB_LSB];
 wire [4:0] rc = instr[RC_MSB:RC_LSB];
 
 
-wire [WORD_WIDTH-1:0] reg_a_data = (ra == 5'd0) ? 32'd0 : regs[ra];
+
 wire [WORD_WIDTH-1:0] reg_b_data = (rb == 5'd0) ? 32'd0 : regs[rb];
 wire [WORD_WIDTH-1:0] reg_c_data = (rc == 5'd0) ? 32'd0 : regs[rc];
 
@@ -69,7 +69,7 @@ wire[25:0] addr26 = instr[ADDR_MSB:ADDR_LSB]; // jump instructions and memory
 
 //addition
 wire [WORD_WIDTH-1:0] addi_imm_ext = {{16{imm16[15]}}, imm16};
-wire [WORD_WIDTH-1:0] alu_add_op1  = (opcode == OP_ADDI) ? reg_a_data : reg_b_data;
+wire [WORD_WIDTH-1:0] alu_add_op1  = reg_b_data;
 wire [WORD_WIDTH-1:0] alu_add_op2  = (opcode == OP_ADDI) ? addi_imm_ext : reg_c_data;
 
 wire [WORD_WIDTH:0] sum33 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // account for the overflow for addition
@@ -134,10 +134,10 @@ wire [WORD_WIDTH-1:0] jump_target = {6'd0, addr26};
 
 //conditionals for all the branching stuff
 wire cond_beq = (reg_b_data == reg_c_data);
-wire cond_bne = (reg_b_data != reg_c_data);
-wire cond_blt = ($signed(reg_b_data) < $signed(reg_c_data));
+wire cond_bne = !cond_beq;
+wire cond_blt = (reg_b_data[31] != reg_c_data[31]) ? reg_b_data[31] : sub33[31];
 wire cond_bge = !cond_blt;
-wire cond_bltu = (reg_b_data < reg_c_data);
+wire cond_bltu = sub33[32];
 wire cond_bgeu = !cond_bltu;
 
 
@@ -406,7 +406,6 @@ always @(posedge clk or negedge rst_n) begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b0;
 
-
                         mem_addr <= {16'd0, imm16};
                         state <= STATE_MEM_WAIT;
                     end
@@ -415,7 +414,7 @@ always @(posedge clk or negedge rst_n) begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b1;
 
-                        mem_wdata <= reg_a_data;
+                        mem_wdata <= reg_b_data;
                         mem_addr <= {16'd0, imm16};
                         state <= STATE_MEM_WAIT;
                     end
@@ -432,8 +431,8 @@ always @(posedge clk or negedge rst_n) begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b1;
 
-                        mem_addr <= reg_a_data;
-                        mem_wdata <= reg_b_data;
+                        mem_addr <= reg_b_data;
+                        mem_wdata <= reg_c_data;
                         state <= STATE_MEM_WAIT;
                     end
 

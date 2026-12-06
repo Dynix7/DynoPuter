@@ -43,7 +43,7 @@ localparam OP_HALT = 6'h01;
 
 localparam OP_ADD = 6'h02;
 localparam OP_SUB = 6'h03;
-localparam OP_ADDI = 6'h04;
+localparam OP_ADDI = 6'h04; // Ra = Rb + sext(imm16)
 localparam OP_MUL = 6'h05; // possible multiplier if i have time
 
 
@@ -66,10 +66,10 @@ localparam OP_LUI = 6'h0F; //load upper 16
 
 //memory operations and stuff
 localparam OP_LOAD = 6'h10;
-localparam OP_STORE = 6'h11;
+localparam OP_STORE = 6'h11; //mem[imm16] = Rb
 
 localparam OP_LDR_PTR = 6'h12; //Ra = mem[Rb]
-localparam OP_STR_PTR = 6'h13; //mem[Ra] = Rb
+localparam OP_STR_PTR = 6'h13; //mem[Rb] = Rc
 
 //Stack Operations
 localparam OP_PUSH = 6'h14;
