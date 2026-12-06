@@ -117,7 +117,7 @@ always @(*) begin
 
         OP_LI: alu_out = {16'h0000, imm16};
         OP_LUI: alu_out = {imm16, 16'h0000};
-        OP_MOV: alu_out = reg_c_data;
+        OP_MOV: alu_out = reg_b_data;
         OP_CMP: alu_out = sub33[WORD_WIDTH-1:0];
                 
 
@@ -189,7 +189,7 @@ always @(*) begin
                 end else if (opcode == OP_RET) begin
                     next_pc = mem_rdata;
                 end else begin
-                    next_pc = pc + 31'd1;
+                    next_pc = pc + 32'd1;
                 end
             end else begin
                 next_pc = pc;
@@ -336,7 +336,7 @@ always @(posedge clk or negedge rst_n) begin
                             regs[ra] <= alu_out;
                         end
                         pc <= next_pc;
-                        state = STATE_FETCH_REQ;
+                        state <= STATE_FETCH_REQ;
                     end
 
                     OP_OR: begin

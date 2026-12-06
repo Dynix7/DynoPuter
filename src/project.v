@@ -79,7 +79,7 @@ module tt_um_Dynoputer (
     .mem_ready(sram_ready)
   );
 
-  CPU16_Core cpu_main(
+  CPU32_Core cpu_main(
     .clk(clk),
     .rst_n(cpu_rst_n),
     .en(cpu_run_en),
