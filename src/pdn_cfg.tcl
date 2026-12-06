@@ -34,8 +34,9 @@ add_pdn_stripe \
     -width $vertical_width \
     -pitch $vertical_pitch \
     -offset $vertical_offset \
+    -extend_to_boundary \
     -starts_with POWER
-
+    
 if { $enable_rails == 1 } {
     add_pdn_stripe \
         -grid stdcell_grid \

@@ -36,7 +36,7 @@
   "GRT_OVERFLOW_ITERATIONS": 150,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
-  "//": "The value is in nanoseconds, so 20ns == 50MHz. 60ns",
+  "//": "The value is in nanoseconds, so 20ns == 50MHz. target of 50ns aka 20Mhz just 65 so it goes faster",
   "CLOCK_PERIOD": 65,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
