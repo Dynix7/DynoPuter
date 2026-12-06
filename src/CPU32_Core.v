@@ -43,8 +43,7 @@ reg [2:0] state;
 reg flag_z; //zero flag
 reg flag_c; //carry flag
 
-reg mem_is_load; //1 = load, 0 = store
-reg mem_is_stack; //1 = stack operation, 0 = no stack operation
+
 
 reg [WORD_WIDTH-1:0] instr; // instruction finally
 reg [WORD_WIDTH-1:0] regs [0:REG_SIZE-1];
@@ -108,7 +107,7 @@ always @(*) begin
 
         OP_XOR: alu_out = bitwise_xor;
         OP_AND: alu_out = bitwise_and;
-        OP_AND_IMM = alu_out = bitwise_andi;
+        OP_AND_IMM: alu_out = bitwise_andi;
         OP_OR: alu_out = bitwise_or;
         OP_NOT: alu_out = bitwise_not;
 
@@ -117,7 +116,7 @@ always @(*) begin
         OP_SRA: alu_out = sra_res;
 
         OP_LI: alu_out = {16'h0000, imm16};
-        OP_LUI: lu_out = {imm16, 16'h0000};
+        OP_LUI: alu_out = {imm16, 16'h0000};
         OP_MOV: alu_out = reg_c_data;
         OP_CMP: alu_out = sub33[WORD_WIDTH-1:0];
                 
@@ -129,7 +128,7 @@ end
 wire alu_is_zero = (alu_out == 32'h00000000);
 
 wire [WORD_WIDTH-1:0] branch_offset = {{16{imm16[15]}}, imm16}; //sign extended good sahur
-wire [WORD_WIDTH-1:0] branch_target = pc + branchoffset;
+wire [WORD_WIDTH-1:0] branch_target = pc + branch_offset;
 
 wire [WORD_WIDTH-1:0] jump_target = {6'd0, addr26};
 
@@ -152,16 +151,16 @@ always @(*) begin
         STATE_EXEC: begin
             case (opcode)
                 //op codes where behavior diff from default
-                OP_JMP: next_pc = {4'd0, addr12};
+                OP_JMP: next_pc = jump_target;
                 OP_JMP_PTR: next_pc = reg_b_data;
 
-                OP_BEQ: next_pc = cond_beq ? next_pc = branch_target : (pc + 32'd1);
-                OP_BNE: next_pc = cond_bne ? next_pc = branch_target : (pc + 32'd1);
-                OP_BLT: next_pc = cond_blt ? next_pc = branch_target : (pc + 32'd1);
-                OP_BGE: next_pc = cond_bge ? next_pc = branch_target : (pc + 32'd1);
+                OP_BEQ: next_pc = cond_beq ? branch_target : (pc + 32'd1);
+                OP_BNE: next_pc = cond_bne ? branch_target : (pc + 32'd1);
+                OP_BLT: next_pc = cond_blt ? branch_target : (pc + 32'd1);
+                OP_BGE: next_pc = cond_bge ? branch_target : (pc + 32'd1);
 
-                OP_BLTU: next_pc = cond_bltu ? next_pc = branch_target : (pc + 32'd1);
-                OP_BGEU: next_pc = cond_bgeu ? next_pc = branch_target : (pc + 32'd1);
+                OP_BLTU: next_pc = cond_bltu ? branch_target : (pc + 32'd1);
+                OP_BGEU: next_pc = cond_bgeu ? branch_target : (pc + 32'd1);
 
                 //memory stuff so it holds opcode
                 OP_LOAD: next_pc = pc;
@@ -212,9 +211,6 @@ always @(posedge clk or negedge rst_n) begin
         state <= STATE_FETCH_REQ;
         flag_z <= 1'b0;
         flag_c <= 1'b0;
-
-        mem_is_load <= 1'b0;
-        mem_is_stack <= 1'b0;
 
         instr <= {WORD_WIDTH{1'b0}};
         sp <= SP_START;
@@ -275,7 +271,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_c <= sum33[33];
+                        flag_c <= sum33[32];
                         flag_z <= alu_is_zero;
 
                         pc <= next_pc;
@@ -288,7 +284,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_c <= sub33[33]; //1 means borrow
+                        flag_c <= sub33[32]; //1 means borrow
                         flag_z <= alu_is_zero;
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
@@ -299,7 +295,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_c <= sum33[33];
+                        flag_c <= sum33[32];
                         flag_z <= alu_is_zero;
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
@@ -364,7 +360,7 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     OP_SHL: begin
-                        if (ra != 5'd1) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         pc <= next_pc;
@@ -372,7 +368,7 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     OP_SHR: begin
-                        if (ra != 5'd1) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         pc <= next_pc;
@@ -381,7 +377,7 @@ always @(posedge clk or negedge rst_n) begin
 
 
                     OP_SRA: begin
-                        if (ra != 5'd1) begin
+                        if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
                         pc <= next_pc;
@@ -447,7 +443,7 @@ always @(posedge clk or negedge rst_n) begin
 
                         mem_wdata <= reg_b_data;
                         mem_addr <= sp - 32'd1;
-                        state <= STATE_MEM_WAIT
+                        state <= STATE_MEM_WAIT;
                     end
 
                     OP_POP: begin
@@ -541,8 +537,8 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     OP_IN: begin
-                        if (rb != 5'd0) begin
-                            regs[ra] <= {24'h00, in_data};
+                        if (ra != 5'd0) begin
+                            regs[ra] <= {24'd0, in_data};
                         end
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
@@ -561,16 +557,17 @@ always @(posedge clk or negedge rst_n) begin
                 if (mem_ready) begin
                     if ((opcode == OP_LOAD || opcode == OP_LDR_PTR || opcode == OP_POP) && ra != 5'd0) begin
                         regs[ra] <= mem_rdata;
-                    end else if (opcode == OP_PUSH || opcode == OP_CALL) begin
+                    end 
+                    if (opcode == OP_PUSH || opcode == OP_CALL) begin
                         sp <= sp - 32'd1;
-                    end else if (opcode == OP_POP || OP_RET) begin
+                    end else if (opcode == OP_POP || opcode == OP_RET) begin
                         sp <= sp + 32'd1;
                     end
 
                     mem_req <= 1'b0;
                     mem_wq <= 1'b0;
                     pc <= next_pc;
-                    STATE <= STATE_FETCH_REQ;
+                    state <= STATE_FETCH_REQ;
                 end
             end
 
