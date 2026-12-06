@@ -405,6 +405,34 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_FETCH_REQ;
                     end
 
+                    //Read/write memory
+                    OP_LOAD: begin
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b0;
+
+
+                        mem_addr <= {16'd0, imm16};
+                        state <= STATE_MEM_WAIT;
+                    end
+
+                    OP_STORE: begin
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b1;
+
+                        mem_wdata <= reg_a_data;
+                        mem_addr <= {16'd0, imm16};
+                        state <= STATE_MEM_WAIT;
+                    end
+
+                    OP_LDR_PTR: begin
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b0;
+
+                        mem_addr <= reg_b_data;
+                        state <= STATE_MEM_WAIT;
+                    end
+
+                    
                     //Jumps
                     OP_JMP: begin
                         pc <= next_pc;
@@ -421,27 +449,7 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    //Read/write memory
-                    OP_LOAD: begin
-                        mem_req <= 1'b1;
-                        mem_wq <= 1'b0;
-                        mem_is_load <= 1'b1;
-                        mem_is_stack <= 1'b0;
 
-                        mem_addr <= {8'd0, imm8};
-                        state <= STATE_MEM_WAIT;
-                    end
-
-                    OP_STORE: begin
-                        mem_req <= 1'b1;
-                        mem_wq <= 1'b1;
-                        mem_is_load <= 1'b0;
-                        mem_is_stack <= 1'b0;
-
-                        mem_wdata <= reg_a_data;
-                        mem_addr <= {8'd0, imm8};
-                        state <= STATE_MEM_WAIT;
-                    end
 
                     OP_EXT: begin
                         case (sub_opcode)
