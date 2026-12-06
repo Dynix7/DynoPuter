@@ -128,15 +128,16 @@ end
 
 wire alu_is_zero = (alu_out == 32'h00000000);
 
-wire [WORD_WIDTH-1:0] branch_offset = {{16{imm16[15]}}, imm16}; //sign extended 
+wire [WORD_WIDTH-1:0] branch_offset = {{16{imm16[15]}}, imm16}; //sign extended good sahur
 wire [WORD_WIDTH-1:0] branch_target = pc + branchoffset;
 
 wire [WORD_WIDTH-1:0] jump_target = {6'd0, addr26};
 
-wire cond_beq  = (reg_b_data == reg_c_data);
-wire cond_bne  = (reg_b_data != reg_c_data);
-wire cond_blt  = ($signed(reg_b_data) < $signed(reg_c_data));
-wire cond_bge  = !cond_blt;
+//conditionals for all the branching stuff
+wire cond_beq = (reg_b_data == reg_c_data);
+wire cond_bne = (reg_b_data != reg_c_data);
+wire cond_blt = ($signed(reg_b_data) < $signed(reg_c_data));
+wire cond_bge = !cond_blt;
 wire cond_bltu = (reg_b_data < reg_c_data);
 wire cond_bgeu = !cond_bltu;
 
@@ -152,12 +153,23 @@ always @(*) begin
             case (opcode)
                 //op codes where behavior diff from default
                 OP_JMP: next_pc = {4'd0, addr12};
-                OP_JZ: next_pc = flag_z ? {4'd0, addr12} : (pc + 32'd1);
-                OP_JNZ: next_pc = !flag_z ? {4'd0, addr12} : (pc + 32'd1);
+                OP_JMP_PTR: next_pc = reg_b_data;
 
+                OP_BEQ: next_pc = cond_beq ? next_pc = branch_target : (pc + 32'd1);
+                OP_BNE: next_pc = cond_bne ? next_pc = branch_target : (pc + 32'd1);
+                OP_BLT: next_pc = cond_blt ? next_pc = branch_target : (pc + 32'd1);
+                OP_BGE: next_pc = cond_bge ? next_pc = branch_target : (pc + 32'd1);
+
+                OP_BLTU: next_pc = cond_bltu ? next_pc = branch_target : (pc + 32'd1);
+                OP_BGEU: next_pc = cond_bgeu ? next_pc = branch_target : (pc + 32'd1);
+
+                //memory stuff so it holds opcode
                 OP_LOAD: next_pc = pc;
                 OP_STORE: next_pc = pc;
-                OP_SPECIAL_HALT: next_pc = pc;
+
+                OP_LDR_PTR: next_pc = 
+
+                OP_HALT: next_pc = pc;
 
                 OP_EXT: begin
                     case (sub_opcode) 
