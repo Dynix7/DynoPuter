@@ -167,25 +167,31 @@ always @(*) begin
                 OP_LOAD: next_pc = pc;
                 OP_STORE: next_pc = pc;
 
-                OP_LDR_PTR: next_pc = 
+                OP_LDR_PTR: next_pc = pc;
+                OP_STR_PTR: next_pc = pc;
+
+                OP_PUSH: next_pc = pc;
+                OP_POP: next_pc = pc;
+
+                //will be incremented after memory op
+                OP_CALL: next_pc = pc;
+                OP_RET: next_pc = pc;
 
                 OP_HALT: next_pc = pc;
 
-                OP_EXT: begin
-                    case (sub_opcode) 
-                        SUB_OP_PUSH: next_pc = pc;
-                        SUB_OP_POP: next_pc = pc;
-
-                        default: next_pc = pc + 32'd1;
-                    endcase
-                end
                 default: next_pc = pc + 32'd1;
             endcase
         end
 
         STATE_MEM_WAIT: begin
             if (mem_ready) begin
-                next_pc = pc + 16'd1;
+                if (opcode == OP_CALL) begin
+                    next_pc = jump_target;
+                end else if (opcode == OP_RET) begin
+                    next_pc = mem_rdata;
+                end else begin
+                    next_pc = pc + 31'd1;
+                end
             end else begin
                 next_pc = pc;
             end
