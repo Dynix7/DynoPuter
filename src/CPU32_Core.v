@@ -498,12 +498,40 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    OP_JNZ: begin
+                    OP_CALL: begin //push next pc into stack 
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b1;
+
+                        mem_wdata <= pc + 32'd1;
+                        mem_addr <= sp - 32'd1; 
+                        state <= STATE_MEM_WAIT;
+                    end
+
+                    OP_RET: begin
+                        mem_req <= 1'b1;
+                        mem_wq <= 1'b0;
+
+                        mem_addr <= sp;
+                        state <= STATE_MEM_WAIT;
+                    end
+
+                    OP_MOV: begin 
+                        if (rb != 5'd0) begin
+                            regs[rb] <= alu_out;
+                        end
+                        flag_z <= alu_is_zero;
+
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
+                    OP_CMP: begin
+                        flag_c <= sub33[32]; // flag_c = 1 when rc > rb
+                        flag_z <= alu_is_zero;
 
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
 
                     OP_EXT: begin
                         case (sub_opcode)
