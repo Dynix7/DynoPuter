@@ -388,10 +388,18 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    //loads 8 bit immediate to reg[ra]
+                    //loads 16 bit immediate to reg[ra] lower bits
                     OP_LI: begin
                         if (ra != 5'd0) begin // prevents writing to reg[0] cuz its a zero register
-                            regs[ra] <= {8'd0, imm8}; // converts to 16bit to 32bit
+                            regs[ra] <= alu_out; // converts to 16bit to 32bit top 16 bits are zero
+                        end
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    OP_LUI: begin
+                        if (ra != 5'd0) begin 
+                            regs[ra] <= alu_out; 
                         end
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
