@@ -463,7 +463,37 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    OP_JZ: begin
+                    OP_JMP_PTR: begin
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    OP_BEQ: begin
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    OP_BNE: begin 
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    OP_BLT: begin
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    OP_BGE: begin
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    OP_BLTU: begin
+                        pc <= next_pc;
+                        state <= STATE_FETCH_REQ;
+                    end
+
+                    OP_BGEU: begin
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
