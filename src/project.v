@@ -21,8 +21,8 @@ module tt_um_Dynoputer (
   wire spi_sclk = ui_in[1];
   wire spi_mosi = ui_in[2];
   wire cpu_en_input = ui_in[3];
-  wire byte_select = ui_in[4]; // 0 for low byte output and 1 for high byte output
-  wire debug_select = ui_in[5]; // 1 for pc on the out
+  wire [1:0] byte_select = ui_in[5:4]; // switch between the total 32 bits
+  wire debug_select = ui_in[6]; // 1 for pc on the out
 
   wire cpu_run_en = ena && cpu_en_input;
 
@@ -40,7 +40,7 @@ module tt_um_Dynoputer (
   //cpu memory wires
   wire cpu_mem_req;
   wire cpu_mem_wq;
-  wire [15:0] cpu_mem_addr; //REMINDER to truncate down to a byte
+  wire [WORD_WIDTH-1:0] cpu_mem_addr; //REMINDER to truncate down to a byte
   wire [WORD_WIDTH-1:0] cpu_mem_wdata;
 
   //sram wires
@@ -50,18 +50,18 @@ module tt_um_Dynoputer (
   //cpu outputs
   wire cpu_halt;
   wire cpu_out_sig;
-  wire [15:0] cpu_out_data;
-  wire [15:0] cpu_pc;
+  wire [WORD_WIDTH-1:0] cpu_out_data;
+  wire [WORD_WIDTH-1:0] cpu_pc;
 
   // switching between who has control over sram (programmer vs cpu)
   wire mem_req = prog_active ? prog_mem_req : cpu_mem_req;
   wire mem_wq = prog_active ? prog_mem_wq : cpu_mem_wq;
   wire [7:0] mem_addr = prog_active ? prog_mem_addr : cpu_mem_addr[7:0];
-  wire [15:0] mem_wdata = prog_active ? prog_mem_wdata : cpu_mem_wdata;
+  wire [WORD_WIDTH-1:0] mem_wdata = prog_active ? prog_mem_wdata : cpu_mem_wdata;
   
 
   wire cpu_rst_n = rst_n && !prog_active; // resets when programmer active
-  wire [7:0] cpu_inputs = {2'b00, uio_in[7:4], ui_in[7:6]};
+  wire [7:0] cpu_inputs = {3'b000, uio_in[7:4], ui_in[7]};
 
   SPI_Programmer spi_programmer(
     .clk(clk),
@@ -113,18 +113,34 @@ module tt_um_Dynoputer (
     .mem_ready(sram_ready)
   );
 
-  reg [15:0] latched_out_data;
+  reg [WORD_WIDTH-1:0] latched_out_data;
 
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      latched_out_data <= 16'h0000;
+      latched_out_data <= 32'd0;
     end else if (cpu_out_sig) begin
       latched_out_data <= cpu_out_data;
     end
   end
 
-  wire [7:0] selected_out_byte = byte_select ? latched_out_data[15:8] : latched_out_data[7:0];
-  wire [7:0] selected_pc_byte = byte_select ? cpu_pc[15:8] : cpu_pc[7:0]; // ngl kinda no point in this cuz max at 255
+  reg [7:0] selected_out_byte;
+  reg [7:0] selected_pc_byte;
+
+
+  always @(*) begin
+    case (byte_select)
+      2'b00: selected_out_byte = latched_out_data[7:0]; // (LSB)
+      2'b01: selected_out_byte = latched_out_data[15:8]; // 
+      2'b10: selected_out_byte = latched_out_data[23:16]; // 
+      2'b11: selected_out_byte = latched_out_data[31:24]; // (MSB)
+    endcase
+    case (byte_select)
+      2'b00: selected_pc_byte = cpu_pc[7:0];
+      2'b01: selected_pc_byte = cpu_pc[15:8];
+      2'b10: selected_pc_byte = cpu_pc[23:16];
+      2'b11: selected_pc_byte = cpu_pc[31:24];
+    endcase
+  end
 
   assign uo_out = debug_select ? selected_pc_byte : selected_out_byte;
 
@@ -136,6 +152,6 @@ module tt_um_Dynoputer (
   
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{uio_in[3:0], 1'b0};
+  wire _unused = &{uio_in[3:0], cpu_mem_addr[WORD_WIDTH-1:8], 1'b0};
 
 endmodule
