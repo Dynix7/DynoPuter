@@ -9,9 +9,11 @@ I pursued this project as a follow up to one of my previous projetcs, being a Ch
 
 This project is sponsored by Hack Club ASIC (a program helping high school students fabricate their own custom silicon chips).
 
-<img width="10758" height="7370" alt="chip" src="https://github.com/user-attachments/assets/e38a5cb1-4dae-41e3-bdad-1bd1191638f2" />
+<img width="14404" height="7370" alt="gds_render" src="https://github.com/user-attachments/assets/d5798fe4-0afb-462d-9612-9a1a462f961c" />
 
-<img width="1859" height="863" alt="wiresfr" src="https://github.com/user-attachments/assets/4eb1333d-5fe8-45b2-8277-e8a56e54c1ff" />
+
+<img width="1920" height="993" alt="wires" src="https://github.com/user-attachments/assets/dcda4d91-f7a4-4085-89d4-9ab3f8f986d4" />
+
 
 # ARCHITECTURE 
 
@@ -161,17 +163,24 @@ Automated testing is performed using **Cocotb** in test.py:
 
 **QSPI Programming**
 This image is of the GTK wave that is the CPU being programmed by the test program over SPI.
-<img width="1594" height="361" alt="gtkwave1" src="https://github.com/user-attachments/assets/6ee9be29-8a96-49f9-9a36-701f1c3b91ed" />
+<img width="1591" height="266" alt="qspi2" src="https://github.com/user-attachments/assets/4e61c534-c89a-4863-8101-b9664016a1f1" />
+
+<img width="1582" height="226" alt="qspi1" src="https://github.com/user-attachments/assets/0c569a03-e3f1-4bb0-a986-d69cae940f0f" />
 
 **Outputs**
 Image of the CPU outputting 50 to it's pins and entering a halt state.
-<img width="1588" height="339" alt="gtkwave2" src="https://github.com/user-attachments/assets/976e4984-9bb4-4c7d-9c8a-98be5715b32c" />
+
+<img width="1600" height="249" alt="output2" src="https://github.com/user-attachments/assets/ba0d5496-d375-456a-914b-ec94e0b64845" />
+
+<img width="1065" height="213" alt="output" src="https://github.com/user-attachments/assets/f6b54e63-2c4e-427f-9859-e9a1e0bea82b" />
+
 
 # FPGA Verification
 Using FPGAs.online by Tiny Tapeout I was able to get my CPU running on real hardware. I ran the FPGA_test.py program on it and it passed the test.
 
-<img width="606" height="566" alt="fpga2" src="https://github.com/user-attachments/assets/f5240d60-3ba0-4d08-9733-d6a7b2b1f364" />
-<img width="624" height="566" alt="fpga1" src="https://github.com/user-attachments/assets/ed9a1f9b-8b57-433b-aa18-b9eca84a61f2" />
+<img width="622" height="503" alt="fpga2" src="https://github.com/user-attachments/assets/105aa7e9-562c-4565-a5cb-b076dd1f8db3" />
+<img width="658" height="575" alt="fpga" src="https://github.com/user-attachments/assets/a6ee2ed7-c069-43d3-9f97-582d4a672d13" />
+
 
 # Conclusion
 I really enjoyed working on this project as it built on top of my Chip-8 emulator project and made me consider factors that go into actual hardware. I had to learn about clocks, logic, and the general workflow for getting a production file (through many hours with Librelane). For a future project I definitely want to work on a 32-bit CPU with more memory than what I have else since it feels a bit limiting. I also want to work on having it boot from a SPI Flash chip. Overall, I would say this is a project I'm really proud of.
