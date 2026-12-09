@@ -107,6 +107,12 @@ localparam OP_PLACEHOLDER = 6'h24;
 localparam OP_IN = 6'h25;
 localparam OP_OUT = 6'h26; 
 
+//Instruction saving set less instructions
+localparam OP_SLT = 6'h27; //Ra = ($signed(Rb) < $signed(Rc))
+localparam OP_SLTU = 6'h28; //Ra = (Rb < Rc)
+localparam OP_SLTI = 6'h29; //Ra = Rb < $signed(imm16))
+localparam OP_SLTIU = 6'h2A; //Ra = Rb < sext(imm16)
+
 
 //stack pointer start
 localparam SP_START = 32'h0100; //grows down starts 256 so when it decrements it actually starts at 255
