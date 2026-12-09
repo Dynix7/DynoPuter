@@ -75,7 +75,12 @@ wire [WORD_WIDTH-1:0] alu_add_op2  = (opcode == OP_ADDI || opcode == OP_LW || op
 wire [WORD_WIDTH:0] sum33 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // account for the overflow for addition
 
 //subtraction
-wire [WORD_WIDTH:0] sub33 = {1'b0, reg_b_data} - {1'b0, reg_c_data};
+//mux between immediate and non immediate instructions
+//aka use signed extended imm16 or reg_c_data
+wire use_imm_subtract = (opcode == OP_SLTI || opcode == OP_SLTIU);
+wire [WORD_WIDTH-1:0] alu_sub_op2 = use_imm_subtract ? addi_imm_ext : reg_c_data;
+
+wire [WORD_WIDTH:0] sub33 = {1'b0, reg_b_data} - {1'b0, alu_sub_op2};
 
 wire [WORD_WIDTH-1:0] mult_res = 32'd0;
 
@@ -97,6 +102,22 @@ wire [WORD_WIDTH-1:0] shl_res = reg_b_data << shift_amt;
 wire [WORD_WIDTH-1:0] shr_res = reg_b_data >> shift_amt;
 wire [WORD_WIDTH-1:0] sra_res = $signed(reg_b_data) >>> shift_amt; // for signed values so it extends the bit
 
+
+//branch stuff
+wire [WORD_WIDTH-1:0] branch_offset = {{16{imm16[15]}}, imm16}; //sign extended good sahur
+wire [WORD_WIDTH-1:0] branch_target = pc + branch_offset;
+
+wire [WORD_WIDTH-1:0] jump_target = {6'd0, addr26};
+
+//conditionals for all the branching stuff
+wire cond_beq = (reg_b_data == reg_c_data);
+wire cond_bne = !cond_beq;
+wire cond_blt = (reg_b_data[31] != alu_sub_op2[31]) ? reg_b_data[31] : sub33[31];
+wire cond_bge = !cond_blt;
+wire cond_bltu = sub33[32];
+wire cond_bgeu = !cond_bltu;
+
+
 //alu mux for outputs for optimization
 reg [WORD_WIDTH-1:0] alu_out;
 
@@ -115,31 +136,18 @@ always @(*) begin
         OP_SHL, OP_SHLI: alu_out = shl_res;
         OP_SHR, OP_SHRI: alu_out = shr_res;
         OP_SRA, OP_SRAI: alu_out = sra_res;
-
+        
+        OP_SLT, OP_SLTI: alu_out = {31'd0, cond_blt}; // reuse blt and pad
+        P_SLTU, OP_SLTIU: alu_out = {31'd0, cond_bltu};
 
         OP_LI: alu_out = {16'h0000, imm16};
         OP_LUI: alu_out = {imm16, 16'h0000};
         OP_MOV: alu_out = reg_b_data;
 
-                
-
         default: alu_out = 32'h00000000; 
     endcase
 end
 
-
-wire [WORD_WIDTH-1:0] branch_offset = {{16{imm16[15]}}, imm16}; //sign extended good sahur
-wire [WORD_WIDTH-1:0] branch_target = pc + branch_offset;
-
-wire [WORD_WIDTH-1:0] jump_target = {6'd0, addr26};
-
-//conditionals for all the branching stuff
-wire cond_beq = (reg_b_data == reg_c_data);
-wire cond_bne = !cond_beq;
-wire cond_blt = (reg_b_data[31] != reg_c_data[31]) ? reg_b_data[31] : sub33[31];
-wire cond_bge = !cond_blt;
-wire cond_bltu = sub33[32];
-wire cond_bgeu = !cond_bltu;
 
 
 //mux optimization for incrementing pc
@@ -376,46 +384,20 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_MEM_WAIT;
                     end
                     //Jumps
-                    OP_JMP: begin
+                    //next_pc handles the calculations already
+                    OP_JMP, OP_JMP_PTR,
+                    OP_BEQ, OP_BNE, OP_BLT, OP_BGE, OP_BLTU, OP_BGEU: begin
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
 
-                    OP_JMP_PTR: begin
+                    OP_SLT, OP_SLTU, OP_SLTI, OP_SLTIU: begin
+                        if (ra != 5'd0) begin
+                            regs[ra] <= alu_out;
+                        end
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
-
-                    OP_BEQ: begin
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_BNE: begin 
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_BLT: begin
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_BGE: begin
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_BLTU: begin
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_BGEU: begin
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
                     OP_CALL: begin //push next pc into stack 
                         mem_req <= 1'b1;
                         mem_wq <= 1'b1;
