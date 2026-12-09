@@ -159,11 +159,8 @@ always @(*) begin
                 OP_BGEU: next_pc = cond_bgeu ? branch_target : (pc + 32'd1);
 
                 //memory stuff so it holds opcode
-                OP_LOAD: next_pc = pc;
-                OP_STORE: next_pc = pc;
-
-                OP_LDR_PTR: next_pc = pc;
-                OP_STR_PTR: next_pc = pc;
+                OP_LW: next_pc = pc;
+                OP_SW: next_pc = pc;
 
                 OP_PUSH: next_pc = pc;
                 OP_POP: next_pc = pc;
@@ -389,39 +386,23 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     //Read/write memory
-                    OP_LOAD: begin
+                    OP_LW: begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b0;
 
-                        mem_addr <= {16'd0, imm16};
+                        mem_addr <= sum33[WORD_WIDTH-1:0];
                         state <= STATE_MEM_WAIT;
                     end
 
-                    OP_STORE: begin
+                    OP_STW: begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b1;
 
-                        mem_wdata <= reg_b_data;
-                        mem_addr <= {16'd0, imm16};
+                        mem_addr <= sum33[WORD_WIDTH-1:0];
+                        mem_wdata <= reg_c_data; // actually Ra cuz of mux
                         state <= STATE_MEM_WAIT;
                     end
 
-                    OP_LDR_PTR: begin
-                        mem_req <= 1'b1;
-                        mem_wq <= 1'b0;
-
-                        mem_addr <= reg_b_data;
-                        state <= STATE_MEM_WAIT;
-                    end
-
-                    OP_STR_PTR: begin
-                        mem_req <= 1'b1;
-                        mem_wq <= 1'b1;
-
-                        mem_addr <= reg_b_data;
-                        mem_wdata <= reg_c_data;
-                        state <= STATE_MEM_WAIT;
-                    end
 
                     OP_PUSH: begin
                         mem_req <= 1'b1;
@@ -532,7 +513,7 @@ always @(posedge clk or negedge rst_n) begin
 
             STATE_MEM_WAIT: begin
                 if (mem_ready) begin
-                    if ((opcode == OP_LOAD || opcode == OP_LDR_PTR || opcode == OP_POP) && ra != 5'd0) begin
+                    if ((opcode == OP_LW || opcode == OP_POP) && ra != 5'd0) begin
                         regs[ra] <= mem_rdata;
                     end 
                     if (opcode == OP_PUSH || opcode == OP_CALL) begin
