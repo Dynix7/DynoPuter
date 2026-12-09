@@ -307,46 +307,10 @@ always @(posedge clk or negedge rst_n) begin
                     end
 
                     //Bitwise Operations
-                    OP_XOR: begin
+                    OP_XOR, OP_XOR_IMM, OP_AND, OP_AND_IMM, OP_OR, OP_OR_IMM, OP_NOT: begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_AND: begin
-                        if (ra != 5'd0) begin
-                            regs[ra] <= alu_out;
-                        end
-
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_AND_IMM: begin
-                        if (ra != 5'd0) begin
-                            regs[ra] <= alu_out;
-                        end
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_OR: begin
-                        if (ra != 5'd0) begin
-                            regs[ra] <= alu_out;
-                        end
-
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_NOT: begin
-                        if (ra != 5'd0) begin
-                            regs[ra] <= alu_out;
-                        end
-
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
