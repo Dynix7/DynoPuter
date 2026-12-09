@@ -46,7 +46,6 @@ reg [2:0] state;
 
 reg [WORD_WIDTH-1:0] instr; // instruction finally
 reg [WORD_WIDTH-1:0] regs [0:REG_SIZE-1];
-reg [WORD_WIDTH-1:0] sp; //stack pointer, points to last occupied addressed
 
 //Decoding the instruction
 wire [5:0] opcode = instr[OPCODE_MSB:OPCODE_LSB]; //opcode mentioned
@@ -205,7 +204,6 @@ always @(posedge clk or negedge rst_n) begin
 
 
         instr <= {WORD_WIDTH{1'b0}};
-        sp <= SP_START;
         pc <= {WORD_WIDTH{1'b0}};
 
         mem_req <= 1'b0;
@@ -218,7 +216,11 @@ always @(posedge clk or negedge rst_n) begin
         out_data <= {WORD_WIDTH{1'b0}};
 
         for (i = 0; i < REG_SIZE; i = i + 1) begin
-            regs[i] <= 32'd0;
+            if (i == REG_SP) begin
+                regs[i] <= SP_START;
+            end else begin
+                regs[i] <= 32'd0;
+            end
         end
     end else begin
         out_sig <= 1'b0;
@@ -394,7 +396,7 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_MEM_WAIT;
                     end
 
-                    OP_STW: begin
+                    OP_SW: begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b1;
 
@@ -409,7 +411,7 @@ always @(posedge clk or negedge rst_n) begin
                         mem_wq <= 1'b1;
 
                         mem_wdata <= reg_b_data;
-                        mem_addr <= sp - 32'd1;
+                        mem_addr <= regs[REG_SP] - 32'd1;
                         state <= STATE_MEM_WAIT;
                     end
 
@@ -417,7 +419,7 @@ always @(posedge clk or negedge rst_n) begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b0;
 
-                        mem_addr <= sp;
+                        mem_addr <= regs[REG_SP];
                         state <= STATE_MEM_WAIT;
                     end
                     //Jumps
@@ -466,7 +468,7 @@ always @(posedge clk or negedge rst_n) begin
                         mem_wq <= 1'b1;
 
                         mem_wdata <= pc + 32'd1;
-                        mem_addr <= sp - 32'd1; 
+                        mem_addr <= regs[REG_SP] - 32'd1; 
                         state <= STATE_MEM_WAIT;
                     end
 
@@ -474,14 +476,14 @@ always @(posedge clk or negedge rst_n) begin
                         mem_req <= 1'b1;
                         mem_wq <= 1'b0;
 
-                        mem_addr <= sp;
+                        mem_addr <= regs[REG_SP];
                         state <= STATE_MEM_WAIT;
                     end
 
                     OP_MOV: begin 
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
-                        end;
+                        end
 
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
@@ -513,14 +515,16 @@ always @(posedge clk or negedge rst_n) begin
 
             STATE_MEM_WAIT: begin
                 if (mem_ready) begin
+                    if (opcode == OP_PUSH || opcode == OP_CALL) begin
+                        regs[REG_SP] <= regs[REG_SP] - 32'd1;
+                    end else if (opcode == OP_POP || opcode == OP_RET) begin
+                        regs[REG_SP] <= regs[REG_SP] + 32'd1;
+                    end
+
+                    //reordered so the pop reads the correct data
                     if ((opcode == OP_LW || opcode == OP_POP) && ra != 5'd0) begin
                         regs[ra] <= mem_rdata;
                     end 
-                    if (opcode == OP_PUSH || opcode == OP_CALL) begin
-                        sp <= sp - 32'd1;
-                    end else if (opcode == OP_POP || opcode == OP_RET) begin
-                        sp <= sp + 32'd1;
-                    end
 
                     mem_req <= 1'b0;
                     mem_wq <= 1'b0;

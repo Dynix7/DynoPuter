@@ -103,10 +103,11 @@ localparam OP_OUT = 6'h23;
 
 
 //stack pointer start
-localparam SP_START = 32'hFF; //grows down
+localparam SP_START = 32'h0100; //grows down starts 256 so when it decrements it actually starts at 255
 
 //register stuff
 localparam REG_SIZE = 32;
 localparam REG_0 = 32'd0;
 
+localparam REG_SP = 2;
 `endif
