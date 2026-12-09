@@ -80,16 +80,22 @@ wire [WORD_WIDTH:0] sub33 = {1'b0, reg_b_data} - {1'b0, reg_c_data};
 wire [WORD_WIDTH-1:0] mult_res = 32'd0;
 
 //bitwise
-wire [WORD_WIDTH-1:0] bitwise_xor = reg_b_data ^ reg_c_data;
-wire [WORD_WIDTH-1:0] bitwise_and = reg_b_data & reg_c_data;
-wire [WORD_WIDTH-1:0] bitwise_andi = reg_b_data & {16'h0000, imm16};
-wire [WORD_WIDTH-1:0] bitwise_or = reg_b_data | reg_c_data;
+wire [WORD_WIDTH-1:0] imm_zext = {16'h0000, imm16}; // zero extended imemdiate
+wire use_imm_bitwise = (opcode == OP_OR_IMM || opcode == OP_XOR_IMM || opcode == OP_AND_IMM);
+wire[WORD_WIDTH-1:0] bitwise_op_2 = use_imm_bitwise ? imm_zext : reg_c_data; //shift by either imm or reg_c
+
+wire [WORD_WIDTH-1:0] bitwise_xor = reg_b_data ^ bitwise_op_2;
+wire [WORD_WIDTH-1:0] bitwise_and = reg_b_data & bitwise_op_2;
+wire [WORD_WIDTH-1:0] bitwise_or = reg_b_data | bitwise_op_2;
 wire [WORD_WIDTH-1:0] bitwise_not = ~reg_b_data;
 
 // shift left and right
-wire [WORD_WIDTH-1:0] shl_res = reg_b_data << reg_c_data[4:0];
-wire [WORD_WIDTH-1:0] shr_res = reg_b_data >> reg_c_data[4:0];
-wire [WORD_WIDTH-1:0] sra_res = $signed(reg_b_data) >>> reg_c_data[4:0]; // for signed values so it extends the bit
+wire imm_shift = (opcode == OP_SHLI || opcode == OP_SHRI || opcode == OP_SRAI);
+wire [4:0] shift_amt = (imm_shift) ? imm16[4:0] : reg_c_data[4:0];
+
+wire [WORD_WIDTH-1:0] shl_res = reg_b_data << shift_amt;
+wire [WORD_WIDTH-1:0] shr_res = reg_b_data >> shift_amt;
+wire [WORD_WIDTH-1:0] sra_res = $signed(reg_b_data) >>> shift_amt; // for signed values so it extends the bit
 
 //alu mux for outputs for optimization
 reg [WORD_WIDTH-1:0] alu_out;
@@ -101,15 +107,15 @@ always @(*) begin
         OP_SUB: alu_out = sub33[WORD_WIDTH-1:0];
         OP_MUL: alu_out = mult_res;
 
-        OP_XOR: alu_out = bitwise_xor;
-        OP_AND: alu_out = bitwise_and;
-        OP_AND_IMM: alu_out = bitwise_andi;
-        OP_OR: alu_out = bitwise_or;
+        OP_XOR, OP_XOR_IMM: alu_out = bitwise_xor;
+        OP_AND, OP_AND_IMM: alu_out = bitwise_and;
+        OP_OR, OP_OR_IMM: alu_out = bitwise_or;
         OP_NOT: alu_out = bitwise_not;
 
-        OP_SHL: alu_out = shl_res;
-        OP_SHR: alu_out = shr_res;
-        OP_SRA: alu_out = sra_res;
+        OP_SHL, OP_SHLI: alu_out = shl_res;
+        OP_SHR, OP_SHRI: alu_out = shr_res;
+        OP_SRA, OP_SRAI: alu_out = sra_res;
+
 
         OP_LI: alu_out = {16'h0000, imm16};
         OP_LUI: alu_out = {imm16, 16'h0000};
@@ -345,24 +351,7 @@ always @(posedge clk or negedge rst_n) begin
                         state <= STATE_FETCH_REQ;
                     end
 
-                    OP_SHL: begin
-                        if (ra != 5'd0) begin
-                            regs[ra] <= alu_out;
-                        end
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_SHR: begin
-                        if (ra != 5'd0) begin
-                            regs[ra] <= alu_out;
-                        end
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-
-                    OP_SRA: begin
+                    OP_SHL, OP_SHLI, OP_SHR, OP_SHRI, OP_SRA, OP_SRAI: begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end

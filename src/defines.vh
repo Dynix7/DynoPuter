@@ -60,46 +60,52 @@ localparam OP_SHL = 6'h0B;
 localparam OP_SHR = 6'h0C;
 localparam OP_SRA = 6'h0D; //signed shift right, implement if i have time
 
+// Immediate shifts
+localparam OP_SHLI = 6'h0E; //Ra = Rb << imm16[4:0]
+localparam OP_SHRI = 6'h0F; //Ra = Rb >> imm16[4:0]
+localparam OP_SRAI = 6'h10; //Ra = $signed(Rb) >>> imm16[4:0]
+
+
 //immediate loads
-localparam OP_LI = 6'h0E; //load lower 16
-localparam OP_LUI = 6'h0F; //load upper 16
+localparam OP_LI = 6'h11; //load lower 16
+localparam OP_LUI = 6'h12; //load upper 16
 
 //memory operations and stuff
-localparam OP_LW = 6'h10; // Ra = mem[Rb + sextimm16]
-localparam OP_SW = 6'h11; // mem[Rb + sextimm16] = Ra
+localparam OP_LW = 6'h13; // Ra = mem[Rb + sextimm16]
+localparam OP_SW = 6'h14; // mem[Rb + sextimm16] = Ra
 
-localparam OP_FREE1 = 6'h12; //
-localparam OP_FREE2 = 6'h13; //
+localparam OP_OR_IMM = 6'h15; // Ra = Rb | {16'h0000, imm16}
+localparam OP_XOR_IMM = 6'h16; //Ra = Rb ^ {16'h0000, imm16}
 
 //Stack Operations
-localparam OP_PUSH = 6'h14;
-localparam OP_POP = 6'h15;
+localparam OP_PUSH = 6'h17;
+localparam OP_POP = 6'h18;
 
 
 //branching conditonals
-localparam OP_JMP = 6'h16;
-localparam OP_JMP_PTR = 6'h17; // pc = Rb
-localparam OP_BEQ = 6'h18; // if Rb == Rc branch, PC += imm16;
-localparam OP_BNE = 6'h19; // if Rb != Rc branch, PC += imm16;
-localparam OP_BLT = 6'h1A; // if Rb < Rc branch, PC += imm16;
-localparam OP_BGE = 6'h1B; // if Rb >= Rc branch, PC += imm16;
+localparam OP_JMP = 6'h19;
+localparam OP_JMP_PTR = 6'h1A; // pc = Rb
+localparam OP_BEQ = 6'h1B; // if Rb == Rc branch, PC += imm16;
+localparam OP_BNE = 6'h1C; // if Rb != Rc branch, PC += imm16;
+localparam OP_BLT = 6'h1D; // if Rb < Rc branch, PC += imm16;
+localparam OP_BGE = 6'h1E; // if Rb >= Rc branch, PC += imm16;
 
-localparam OP_BLTU = 6'h1C; // if Rb < Rc branch, PC += imm16; unsigned version
-localparam OP_BGEU = 6'h1D; // if Rb >= Rc branch, PC += imm16; unsigned version
+localparam OP_BLTU = 6'h1F; // if Rb < Rc branch, PC += imm16; unsigned version
+localparam OP_BGEU = 6'h20; // if Rb >= Rc branch, PC += imm16; unsigned version
 
 
 // subroutines we so back frfr 
-localparam OP_CALL = 6'h1E; //push pc + 1 to stack, pc == addr26
-localparam OP_RET = 6'h1F; // pop pc from stack
+localparam OP_CALL = 6'h21; //push pc + 1 to stack, pc == addr26
+localparam OP_RET = 6'h22; // pop pc from stack
 
 
 // Register operations
-localparam OP_MOV = 6'h20;
-localparam OP_PLACEHOLDER = 6'h21;
+localparam OP_MOV = 6'h23;
+localparam OP_PLACEHOLDER = 6'h24;
 
 //IO
-localparam OP_IN = 6'h22;
-localparam OP_OUT = 6'h23; 
+localparam OP_IN = 6'h25;
+localparam OP_OUT = 6'h26; 
 
 
 //stack pointer start
