@@ -56,9 +56,11 @@ wire [4:0] rb = instr[RB_MSB:RB_LSB];
 wire [4:0] rc = instr[RC_MSB:RC_LSB];
 
 
+// Read Ra on port 2 during OP_SW, otherwise read Rc as normal
+wire [4:0] reg_port2_addr = (opcode == OP_SW) ? ra : rc;
 
 wire [WORD_WIDTH-1:0] reg_b_data = (rb == 5'd0) ? 32'd0 : regs[rb];
-wire [WORD_WIDTH-1:0] reg_c_data = (rc == 5'd0) ? 32'd0 : regs[rc];
+wire [WORD_WIDTH-1:0] reg_c_data = (reg_port2_addr == 5'd0) ? 32'd0 : regs[reg_port2_addr];
 
 wire[15:0] imm16 = instr[IMM_MSB:IMM_LSB]; //for instructions like ADDI
 wire[25:0] addr26 = instr[ADDR_MSB:ADDR_LSB]; // jump instructions and memory
@@ -69,7 +71,7 @@ wire[25:0] addr26 = instr[ADDR_MSB:ADDR_LSB]; // jump instructions and memory
 //addition
 wire [WORD_WIDTH-1:0] addi_imm_ext = {{16{imm16[15]}}, imm16};
 wire [WORD_WIDTH-1:0] alu_add_op1  = reg_b_data;
-wire [WORD_WIDTH-1:0] alu_add_op2  = (opcode == OP_ADDI) ? addi_imm_ext : reg_c_data;
+wire [WORD_WIDTH-1:0] alu_add_op2  = (opcode == OP_ADDI || opcode == OP_LW || opcode == OP_SW) ? addi_imm_ext : reg_c_data;
 
 wire [WORD_WIDTH:0] sum33 = {1'b0, alu_add_op1} + {1'b0, alu_add_op2}; // account for the overflow for addition
 
@@ -87,11 +89,7 @@ wire [WORD_WIDTH-1:0] bitwise_not = ~reg_b_data;
 
 // shift left and right
 wire [WORD_WIDTH-1:0] shl_res = reg_b_data << reg_c_data[4:0];
-
-
 wire [WORD_WIDTH-1:0] shr_res = reg_b_data >> reg_c_data[4:0];
-
-
 wire [WORD_WIDTH-1:0] sra_res = $signed(reg_b_data) >>> reg_c_data[4:0]; // for signed values so it extends the bit
 
 //alu mux for outputs for optimization
@@ -117,14 +115,13 @@ always @(*) begin
         OP_LI: alu_out = {16'h0000, imm16};
         OP_LUI: alu_out = {imm16, 16'h0000};
         OP_MOV: alu_out = reg_b_data;
-        OP_CMP: alu_out = sub33[WORD_WIDTH-1:0];
+
                 
 
         default: alu_out = 32'h00000000; 
     endcase
 end
 
-wire alu_is_zero = (alu_out == 32'h00000000);
 
 wire [WORD_WIDTH-1:0] branch_offset = {{16{imm16[15]}}, imm16}; //sign extended good sahur
 wire [WORD_WIDTH-1:0] branch_target = pc + branch_offset;

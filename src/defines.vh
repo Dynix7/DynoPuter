@@ -65,11 +65,11 @@ localparam OP_LI = 6'h0E; //load lower 16
 localparam OP_LUI = 6'h0F; //load upper 16
 
 //memory operations and stuff
-localparam OP_LOAD = 6'h10;
-localparam OP_STORE = 6'h11; //mem[imm16] = Rb
+localparam OP_LW = 6'h10; // Ra = mem[Rb + sextimm16]
+localparam OP_SW = 6'h11; // mem[Rb + sextimm16] = Ra
 
-localparam OP_LDR_PTR = 6'h12; //Ra = mem[Rb]
-localparam OP_STR_PTR = 6'h13; //mem[Rb] = Rc
+localparam OP_FREE1 = 6'h12; //
+localparam OP_FREE2 = 6'h13; //
 
 //Stack Operations
 localparam OP_PUSH = 6'h14;
