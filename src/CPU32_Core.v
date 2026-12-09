@@ -40,8 +40,7 @@ localparam [2:0]
     STATE_HALT = 3'd4;
 
 reg [2:0] state;
-reg flag_z; //zero flag
-reg flag_c; //carry flag
+
 
 
 
@@ -88,10 +87,10 @@ wire [WORD_WIDTH-1:0] bitwise_not = ~reg_b_data;
 
 // shift left and right
 wire [WORD_WIDTH-1:0] shl_res = reg_b_data << reg_c_data[4:0];
-wire shl_carry = reg_c_data[31];
+
 
 wire [WORD_WIDTH-1:0] shr_res = reg_b_data >> reg_c_data[4:0];
-wire shr_carry = reg_c_data[0];
+
 
 wire [WORD_WIDTH-1:0] sra_res = $signed(reg_b_data) >>> reg_c_data[4:0]; // for signed values so it extends the bit
 
@@ -209,8 +208,7 @@ always @(posedge clk or negedge rst_n) begin
     //resets everything to default
     if (!rst_n) begin
         state <= STATE_FETCH_REQ;
-        flag_z <= 1'b0;
-        flag_c <= 1'b0;
+
 
         instr <= {WORD_WIDTH{1'b0}};
         sp <= SP_START;
@@ -271,8 +269,6 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_c <= sum33[32];
-                        flag_z <= alu_is_zero;
 
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
@@ -284,8 +280,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_c <= sub33[32]; //1 means borrow
-                        flag_z <= alu_is_zero;
+
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
@@ -295,8 +290,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_c <= sum33[32];
-                        flag_z <= alu_is_zero;
+
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
@@ -315,8 +309,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_z <= alu_is_zero;
-                        flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
+
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
@@ -325,8 +318,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_z <= alu_is_zero;
-                        flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
+
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
@@ -343,8 +335,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_z <= alu_is_zero;
-                        flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
+
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
@@ -353,8 +344,7 @@ always @(posedge clk or negedge rst_n) begin
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
                         end
-                        flag_z <= alu_is_zero;
-                        flag_c <= 1'b0; //sets to zero cuz bitwise dont have carry
+
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
@@ -513,16 +503,7 @@ always @(posedge clk or negedge rst_n) begin
                     OP_MOV: begin 
                         if (ra != 5'd0) begin
                             regs[ra] <= alu_out;
-                        end
-                        flag_z <= alu_is_zero;
-
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
-                    end
-
-                    OP_CMP: begin
-                        flag_c <= sub33[32]; // flag_c = 1 when rc > rb
-                        flag_z <= alu_is_zero;
+                        end;
 
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;

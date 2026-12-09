@@ -1,6 +1,8 @@
 from ttboard.demoboard import DemoBoard
+from ttboard.mode import RPMode
 
 tt = DemoBoard.get()
+tt.mode = RPMode.ASIC_RP_CONTROL
 tt.clock_project_stop()
 
 # 6-bit opcodes from defines.vh
@@ -90,13 +92,15 @@ def test_project():
     print("Test project behavior")
     print("programming cpu over spi")
     spi_write(program)
+    print("enabled:", tt.shuttle.enabled)
+    print("ui_in after spi_write:", bin(int(tt.ui_in)))
 
     clock_cycles(40)
 
     uo = int(tt.uo_out)
     uio = int(tt.uio_out)
 
-    print("CPU Output Data:", uo)
+    print("CPU Output Data:", uo, "uio:", bin(uio))
     assert uo == 50, "expect:50, got {}".format(uo)
     assert (uio & 0x01) == 1, "no halt :("
 

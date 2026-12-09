@@ -95,7 +95,7 @@ localparam OP_RET = 6'h1F; // pop pc from stack
 
 // Register operations
 localparam OP_MOV = 6'h20;
-localparam OP_CMP = 6'h21;
+localparam OP_PLACEHOLDER = 6'h21;
 
 //IO
 localparam OP_IN = 6'h22;
