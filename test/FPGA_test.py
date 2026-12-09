@@ -11,13 +11,11 @@ OP_HALT = 0x01
 OP_ADD = 0x02
 OP_SUB = 0x03
 OP_ADDI = 0x04
-OP_LI = 0x0E
-OP_LUI = 0x0F
-OP_LOAD = 0x10
-OP_STORE = 0x11
-OP_LDR_PTR = 0x12
-OP_STR_PTR = 0x13
-OP_OUT = 0x23
+OP_LI = 0x11
+OP_LUI = 0x12
+OP_LW = 0x13
+OP_SW = 0x14
+OP_OUT = 0x26
 
 
 def enc_r(op, ra=0, rb=0, rc=0):
@@ -121,11 +119,11 @@ def test_new_isa():
     program = to_spi_bytes(0x00, [
         enc_i(OP_LI, ra=1, imm16=10), # LI R1, 10
         enc_i(OP_ADDI, ra=2, rb=1, imm16=15), # ADDI R2, R1, 15
-        enc_i(OP_STORE, rb=2, imm16=0x0080), # STORE R2, 0x80
-        enc_i(OP_LOAD, ra=3, imm16=0x0080), # LOAD R3, 0x80
+        enc_i(OP_SW, ra=2, rb=0, imm16=0x0080), # SW R2, R0, 0x80
+        enc_i(OP_LW, ra=3, rb=0, imm16=0x0080), # LW R3, R0, 0x80
         enc_i(OP_LI, ra=4, imm16=0x0081), # LI R4, 0x81
-        enc_r(OP_STR_PTR, rb=4, rc=3), # STR_PTR R4, R3
-        enc_r(OP_LDR_PTR, ra=5, rb=4), # LDR_PTR R5, R4
+        enc_i(OP_SW, ra=3, rb=4, imm16=0), # SW R3, R4, 0
+        enc_i(OP_LW, ra=5, rb=4, imm16=0), # LW R5, R4, 0
         enc_r(OP_ADD, ra=6, rb=2, rc=5), # ADD R6, R2, R5
         enc_r(OP_OUT, rb=6), # OUT R6
         enc_r(OP_HALT), # HALT

@@ -179,7 +179,7 @@ always @(*) begin
                 OP_POP: next_pc = pc;
 
                 //will be incremented after memory op
-                OP_CALL: next_pc = pc;
+                OP_CALL, OP_CALL_PTR: next_pc = pc;
                 OP_RET: next_pc = pc;
 
                 OP_HALT: next_pc = pc;
@@ -192,6 +192,8 @@ always @(*) begin
             if (mem_ready) begin
                 if (opcode == OP_CALL) begin
                     next_pc = jump_target;
+                end else if (opcode == OP_CALL_PTR) begin
+                    next_pc = reg_b_data;
                 end else if (opcode == OP_RET) begin
                     next_pc = mem_rdata;
                 end else begin
@@ -398,7 +400,7 @@ always @(posedge clk or negedge rst_n) begin
                         pc <= next_pc;
                         state <= STATE_FETCH_REQ;
                     end
-                    OP_CALL: begin //push next pc into stack 
+                    OP_CALL, OP_CALL_PTR: begin //push next pc into stack 
                         mem_req <= 1'b1;
                         mem_wq <= 1'b1;
 
@@ -450,7 +452,7 @@ always @(posedge clk or negedge rst_n) begin
 
             STATE_MEM_WAIT: begin
                 if (mem_ready) begin
-                    if (opcode == OP_PUSH || opcode == OP_CALL) begin
+                    if (opcode == OP_PUSH || opcode == OP_CALL || opcode == OP_CALL_PTR) begin
                         regs[REG_SP] <= regs[REG_SP] - 32'd1;
                     end else if (opcode == OP_POP || opcode == OP_RET) begin
                         regs[REG_SP] <= regs[REG_SP] + 32'd1;
