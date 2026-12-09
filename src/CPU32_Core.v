@@ -138,7 +138,7 @@ always @(*) begin
         OP_SRA, OP_SRAI: alu_out = sra_res;
         
         OP_SLT, OP_SLTI: alu_out = {31'd0, cond_blt}; // reuse blt and pad
-        P_SLTU, OP_SLTIU: alu_out = {31'd0, cond_bltu};
+        OP_SLTU, OP_SLTIU: alu_out = {31'd0, cond_bltu};
 
         OP_LI: alu_out = {16'h0000, imm16};
         OP_LUI: alu_out = {imm16, 16'h0000};
