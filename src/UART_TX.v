@@ -15,6 +15,11 @@ module UART_TX (
     output wire tx_busy
 );
 
+    reg busy_reg;
+    reg [8:0] shift_reg; // {stop_bit(1), data[7:0]}
+    reg [3:0] bit_cnt;
+    reg [15:0] baud_cnt;
 
+    assign tx_busy = busy_reg | tx_start;
 
 endmodule
