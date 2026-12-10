@@ -22,4 +22,15 @@ module UART_TX (
 
     assign tx_busy = busy_reg | tx_start;
 
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            tx        <= 1'b1; // UART idle is high
+            busy_reg  <= 1'b0;
+            shift_reg <= 9'h1FF;
+            bit_cnt   <= 4'd0;
+            baud_cnt  <= 16'd0;
+
+        end
+
+    end
 endmodule
