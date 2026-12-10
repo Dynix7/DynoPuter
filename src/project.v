@@ -26,7 +26,7 @@ module tt_um_Dynoputer (
 
   wire cpu_run_en = ena && cpu_en_input;
 
-  assign uio_oe = 8'b00001111; // 4 output, 4 input
+  assign uio_oe = 8'b00011111; // uio[4:0] outputs, uio[7:5] inputs uio[4] is uart
 
 
   // itneterconnect wires
@@ -54,7 +54,7 @@ module tt_um_Dynoputer (
   wire [WORD_WIDTH-1:0] cpu_pc;
 
 wire cpu_rst_n = rst_n && !prog_active; // resets when programmer active
-wire [7:0] cpu_inputs = {3'b000, uio_in[7:4], ui_in[7]};
+wire [7:0] cpu_inputs = {4'b0000, uio_in[7:5], ui_in[7]};
 
 // MMIO decode (>= 0x1000)
 wire cpu_is_mmio = !prog_active && cpu_mem_req && (cpu_mem_addr >= 32'h0000_1000);
@@ -65,22 +65,51 @@ wire mem_wq = prog_active ? prog_mem_wq : cpu_mem_wq;
 wire [7:0] mem_addr = prog_active ? prog_mem_addr : cpu_mem_addr[7:0];
 wire [WORD_WIDTH-1:0] mem_wdata = prog_active ? prog_mem_wdata : cpu_mem_wdata;
 
-// Free-running 32-bit cycle counter (MMIO 0x1000)
+// Free-running 32-bit cycle counter (0x1000) & UART MMIO (0x1010..0x1018)
 reg [WORD_WIDTH-1:0] cycle_cnt;
 reg [WORD_WIDTH-1:0] mmio_rdata;
 reg mmio_ready;
 
+reg uart_tx_start;
+reg [7:0] uart_tx_data;
+reg [15:0] uart_baud_div;
+wire uart_tx_pin;
+wire uart_tx_busy;
+
 always @(posedge clk or negedge cpu_rst_n) begin
   if (!cpu_rst_n) begin
     cycle_cnt <= 32'd0;
-    mmio_rdata <= 32'd0;
-    mmio_ready <= 1'b0;
+    mmio_rdata    <= 32'd0;
+    mmio_ready    <= 1'b0;
+    uart_tx_start <= 1'b0;
+    uart_tx_data  <= 8'd0;
+    uart_baud_div <= 16'd87; // ~115200 baud at 10 MHz
   end else begin
-    cycle_cnt <= cycle_cnt + 32'd1;
+    cycle_cnt     <= cycle_cnt + 32'd1;
+    uart_tx_start <= 1'b0;
 
     if (cpu_is_mmio && !mmio_ready) begin
       mmio_ready <= 1'b1;
-      mmio_rdata <= (cpu_mem_addr == 32'h0000_1000) ? cycle_cnt : 32'd0;
+
+      if (cpu_mem_wq) begin
+        case (cpu_mem_addr)
+          32'h0000_1010: begin
+            if (!uart_tx_busy) begin
+              uart_tx_data  <= cpu_mem_wdata[7:0];
+              uart_tx_start <= 1'b1;
+            end
+          end
+          32'h0000_1018: uart_baud_div <= cpu_mem_wdata[15:0];
+          default: ;
+        endcase
+      end else begin
+        case (cpu_mem_addr)
+          32'h0000_1000: mmio_rdata <= cycle_cnt;
+          32'h0000_1014: mmio_rdata <= {31'd0, uart_tx_busy};
+          32'h0000_1018: mmio_rdata <= {16'd0, uart_baud_div};
+          default:       mmio_rdata <= 32'd0;
+        endcase
+      end
     end else begin
       mmio_ready <= 1'b0;
     end
