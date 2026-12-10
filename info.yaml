@@ -5,7 +5,7 @@ project:
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
   description:  "32 Bit CPU"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     20000000       # Clock frequency in Hz (or 0 if not applicable)
+  clock_hz:     10000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 340x160 uM.
   tiles: "4x4"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
@@ -52,10 +52,10 @@ pinout:
   uio[1]: "out_sig"
   uio[2]: "prog_active"
   uio[3]: "mem_ready"
-  uio[4]: "in_d1"
-  uio[5]: "in_d2"
-  uio[6]: "in_d3"
-  uio[7]: "in_d4"
+  uio[4]: "uart_tx"
+  uio[5]: "in_d1"
+  uio[6]: "in_d2"
+  uio[7]: "in_d3"
 
 # Do not change!
 yaml_version: 6
