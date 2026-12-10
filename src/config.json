@@ -18,7 +18,7 @@
   "PL_ROUTABILITY_DRIVEN": 1,
   "PL_MAX_DISPLACEMENT_X": 600,
   "PL_MAX_DISPLACEMENT_Y": 300,
-  "PL_MACRO_HALO": [15.0, 15.0],
+  "PL_MACRO_HALO": [10.0, 10.0],
 
   "GRT_ADJUSTMENT": 0.0,
 
@@ -34,7 +34,7 @@
 
   "//": "Here are some of the variables you may want to change:",
 
-  "PL_TARGET_DENSITY_PCT": 35,
+  "PL_TARGET_DENSITY_PCT": 45,
   "GRT_OVERFLOW_ITERATIONS": 150,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
