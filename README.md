@@ -3,7 +3,7 @@
 # Dynoputer - 32-Bit RISC-Inspiried CPU
 
 ### WHAT IS THIS PROJECT?
-**Dynoputer** is a 32-bit CPU with 32-bit instruction, a 32-bit datapath, 32 registers (32-bits each), 256 x 32 bit internal SRAM, and programable using SPI.
+**Dynoputer** is a 32-bit CPU with 32-bit instruction, a 32-bit datapath, 32 registers (32-bits each), 256 x 32 bit internal SRAM, memory-mapped peripherals (32-bit cycle counter & UART TX), and programable using SPI.
 
 I pursued this project as a follow up to one of my previous projetcs, being a Chip-8 Emulator. From the Chip-8 emulator I already had an understanding of registers, opcodes, pointers, the stack, etc. With this, I gained a deeper understanding of how everything is actually implemented within hardware and a HDL. It is written in Verilog for the GlobalFoundries 180nm (GF180MCU) process via Tiny Tapeout.
 
@@ -17,13 +17,14 @@ This project is sponsored by Hack Club ASIC (a program helping high school stude
 
 # ARCHITECTURE 
 
-* **Architecture**: 32-bit word width + 32-bit instructions + Multi-cycle State Machine
-* **Registers**: 32 general-purpose registers (32-bit each) with R0 acting as a zero register
-* **Stack**: Dedicated Stack + Stack Pointer that grows down + Push, Pop, Call, and Ret Instructions
-* **Condition Flags**: Zero and Carry Flags
+* **Architecture**: 32-bit word width + 32-bit instructions + Multi-cycle State Machine (including sequential 32-bit `MUL`)
+* **Registers**: 32 general-purpose registers (32-bit each) with `R0` acting as a hardwired zero register and `R2` aliased as the Stack Pointer (`SP`)
+* **Stack**: Stack Pointer (`R2`) initialized at `0x0100` (grows down) + Push, Pop, Call, Call_Ptr, and Ret Instructions
+* **Comparisons & Branching**: Direct-compare branch instructions (`BEQ`–`BGEU`) and `SLT`/`SLTU`/`SLTI`/`SLTIU` set-less-than instructions
 * **On-Chip Memory**: Quad 256×8 SRAM macros to form a total of 256x32 SRAM for the CPU
+* **Peripherals (MMIO)**: 32-bit free-running cycle counter (`0x1000`) and programmable-baud UART transmitter (`0x1010`–`0x1018`)
 * **Programming Interface**: SPI Slave Loader to write directly to SRAM with an external programmer
-* **Target Frequency**: 20 MHz (50 ns clock period)
+* **Target Frequency**: 10 MHz (100 ns clock period)
 
 
 # INSTRUCTION SET ARCHITECTURE (ISA)
@@ -33,7 +34,7 @@ Dynoputer uses fixed-length 32-bit instructions categorized into three encoding 
 * **I-Type (Immediate)**: `[31:26] Opcode` | `[25:21] RA` | `[20:16] RB` | `[15:0] Immediate`
 * **J-Type (Jump)**: `[31:26] Opcode` | `[25:0] Address`
 
-### Opcodes (`0x00` – `0x23`)
+### Opcodes (`0x00` – `0x2A`)
 
 | Opcode | Hex | Operands | Description |
 | :--- | :---: | :--- | :--- |
@@ -42,7 +43,7 @@ Dynoputer uses fixed-length 32-bit instructions categorized into three encoding 
 | **ADD** | `0x02` | `RA, RB, RC` | `R[RA] = R[RB] + R[RC]` |
 | **SUB** | `0x03` | `RA, RB, RC` | `R[RA] = R[RB] - R[RC]` |
 | **ADDI** | `0x04` | `RA, RB, Imm16` | `R[RA] = R[RB] + sign_ext(Imm16)` |
-| **MUL** | `0x05` | `RA, RB, RC` | Reserved (`R[RA] = 0`) |
+| **MUL** | `0x05` | `RA, RB, RC` | `R[RA] = (R[RB] * R[RC])[31:0]` (multi-cycle shift-and-add) |
 | **XOR** | `0x06` | `RA, RB, RC` | `R[RA] = R[RB] ^ R[RC]` |
 | **AND** | `0x07` | `RA, RB, RC` | `R[RA] = R[RB] & R[RC]` |
 | **ANDI** | `0x08` | `RA, RB, Imm16` | `R[RA] = R[RB] & {16'h0000, Imm16}` |
@@ -51,29 +52,45 @@ Dynoputer uses fixed-length 32-bit instructions categorized into three encoding 
 | **SHL** | `0x0B` | `RA, RB, RC` | `R[RA] = R[RB] << R[RC][4:0]` |
 | **SHR** | `0x0C` | `RA, RB, RC` | `R[RA] = R[RB] >> R[RC][4:0]` |
 | **SRA** | `0x0D` | `RA, RB, RC` | `R[RA] = $signed(R[RB]) >>> R[RC][4:0]` |
-| **LI** | `0x0E` | `RA, Imm16` | `R[RA] = {16'h0000, Imm16}` |
-| **LUI** | `0x0F` | `RA, Imm16` | `R[RA] = {Imm16, 16'h0000}` |
-| **LOAD** | `0x10` | `RA, Imm16` | `R[RA] = Memory[{16'd0, Imm16}]` |
-| **STORE** | `0x11` | `RB, Imm16` | `Memory[{16'd0, Imm16}] = R[RB]` |
-| **LDR_PTR** | `0x12` | `RA, RB` | `R[RA] = Memory[R[RB]]` |
-| **STR_PTR** | `0x13` | `RB, RC` | `Memory[R[RB]] = R[RC]` |
-| **PUSH** | `0x14` | `RB` | Pushes `R[RB]` to stack address `SP - 1` |
-| **POP** | `0x15` | `RA` | Pops value at `SP` into `R[RA]` |
-| **JMP** | `0x16` | `Addr26` | `PC = {6'd0, Addr26}` |
-| **JMP_PTR** | `0x17` | `RB` | `PC = R[RB]` |
-| **BEQ** | `0x18` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] == R[RC]` |
-| **BNE** | `0x19` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] != R[RC]` |
-| **BLT** | `0x1A` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] < R[RC]` (signed) |
-| **BGE** | `0x1B` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] >= R[RC]` (signed) |
-| **BLTU** | `0x1C` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] < R[RC]` (unsigned) |
-| **BGEU** | `0x1D` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] >= R[RC]` (unsigned) |
-| **CALL** | `0x1E` | `Addr26` | Pushes `PC + 1` to stack (`SP - 1`), `PC = {6'd0, Addr26}` |
-| **RET** | `0x1F` | None | Pops return address from stack (`SP`) into `PC` |
-| **MOV** | `0x20` | `RA, RB` | `R[RA] = R[RB]` |
-| **CMP** | `0x21` | `RB, RC` | Compares `R[RB] - R[RC]` |
-| **IN** | `0x22` | `RA` | Reads external input pins into `R[RA]` (`R[RA] = {24'd0, in_data}`) |
-| **OUT** | `0x23` | `RB` | Outputs `R[RB]` to external output pins |
+| **SHLI** | `0x0E` | `RA, RB, Imm16` | `R[RA] = R[RB] << Imm16[4:0]` |
+| **SHRI** | `0x0F` | `RA, RB, Imm16` | `R[RA] = R[RB] >> Imm16[4:0]` |
+| **SRAI** | `0x10` | `RA, RB, Imm16` | `R[RA] = $signed(R[RB]) >>> Imm16[4:0]` |
+| **LI** | `0x11` | `RA, Imm16` | `R[RA] = {16'h0000, Imm16}` |
+| **LUI** | `0x12` | `RA, Imm16` | `R[RA] = {Imm16, 16'h0000}` |
+| **LW** | `0x13` | `RA, RB, Imm16` | `R[RA] = Memory[R[RB] + sign_ext(Imm16)]` |
+| **SW** | `0x14` | `RA, RB, Imm16` | `Memory[R[RB] + sign_ext(Imm16)] = R[RA]` |
+| **ORI** | `0x15` | `RA, RB, Imm16` | `R[RA] = R[RB] \| {16'h0000, Imm16}` |
+| **XORI** | `0x16` | `RA, RB, Imm16` | `R[RA] = R[RB] ^ {16'h0000, Imm16}` |
+| **PUSH** | `0x17` | `RB` | Pushes `R[RB]` to stack address `R2 - 1`, `R2 -= 1` |
+| **POP** | `0x18` | `RA` | Pops value at `R2` into `R[RA]`, `R2 += 1` |
+| **JMP** | `0x19` | `Addr26` | `PC = {6'd0, Addr26}` |
+| **JMP_PTR** | `0x1A` | `RB` | `PC = R[RB]` |
+| **BEQ** | `0x1B` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] == R[RC]` |
+| **BNE** | `0x1C` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] != R[RC]` |
+| **BLT** | `0x1D` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] < R[RC]` (signed) |
+| **BGE** | `0x1E` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] >= R[RC]` (signed) |
+| **BLTU** | `0x1F` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] < R[RC]` (unsigned) |
+| **BGEU** | `0x20` | `RB, RC, Imm16` | Branch `PC += sign_ext(Imm16)` if `R[RB] >= R[RC]` (unsigned) |
+| **CALL** | `0x21` | `Addr26` | Pushes `PC + 1` to stack (`R2 - 1`), `PC = {6'd0, Addr26}` |
+| **RET** | `0x22` | None | Pops return address from stack (`R2`) into `PC` |
+| **MOV** | `0x23` | `RA, RB` | `R[RA] = R[RB]` |
+| **CALL_PTR** | `0x24` | `RB` | Pushes `PC + 1` to stack (`R2 - 1`), `PC = R[RB]` |
+| **IN** | `0x25` | `RA` | Reads external input pins into `R[RA]` (`R[RA] = {24'd0, in_data}`) |
+| **OUT** | `0x26` | `RB` | Outputs `R[RB]` to external output pins |
+| **SLT** | `0x27` | `RA, RB, RC` | `R[RA] = ($signed(R[RB]) < $signed(R[RC])) ? 1 : 0` |
+| **SLTU** | `0x28` | `RA, RB, RC` | `R[RA] = (R[RB] < R[RC]) ? 1 : 0` |
+| **SLTI** | `0x29` | `RA, RB, Imm16` | `R[RA] = ($signed(R[RB]) < $signed(sign_ext(Imm16))) ? 1 : 0` |
+| **SLTIU** | `0x2A` | `RA, RB, Imm16` | `R[RA] = (R[RB] < sign_ext(Imm16)) ? 1 : 0` |
 
+### Memory Map (Word-Addressed)
+
+| Word Address | Hardware Target | Access | Description |
+| :--- | :--- | :---: | :--- |
+| `0x0000 – 0x00FF` | On-Chip SRAM | R/W | 256 × 32-bit word RAM (1 KB total) |
+| `0x1000` | Cycle Counter | R | Free-running 32-bit clock cycle counter |
+| `0x1010` | UART TX Data | W | Writing `[7:0]` transmits byte on `uio[4]` (`8N1`) |
+| `0x1014` | UART Status | R | Bit `0`: `tx_busy` (`1` = transmitting, `0` = ready) |
+| `0x1018` | UART Baud Divisor | R/W | `[15:0]` clocks per bit (default `87` ≈ 115,200 baud @ 10 MHz) |
 
 
 # MODULE ARCHITECTURE
@@ -81,21 +98,22 @@ Dynoputer uses fixed-length 32-bit instructions categorized into three encoding 
 
 ### 1. tt_um_Dynoputer (Top Module)
 * Connects the design to IO. 
-* Manages the connections between modules
-* Memory Bus Multiplexer for control for the SRAM between the SPI_Programmer and the CPU.
+* Manages the connections between modules.
+* Memory Bus Multiplexer for control of the SRAM between `SPI_Programmer` and `CPU32_Core`, plus an MMIO bus decoder (`>= 0x1000`) for the 32-bit cycle counter and `UART_TX`.
 * Output Latch & Multiplexer: Allows toggling between all 4 bytes of the 32-bit `OUT` register or the Program Counter using `byte_select[1:0]` and `debug_select`.
 
 ### 2. CPU32_Core.v
 The CPU is built around an explicit multi-cycle finite state machine:
 * **STATE_FETCH_REQ**: Requests memory at `pc` 
 * **STATE_FETCH_WAIT**: Awaits `mem_ready` handshake from SRAM Wrapper
-* **STATE_EXEC**: Decodes opcode, performs ALU operations, does branching, and queues memory operations
-* **STATE_MEM_WAIT**: Completes data load, store, push, pop, call, or ret operations with SRAM.
+* **STATE_EXEC**: Decodes opcode, performs ALU operations, does branching, and queues memory or multiply operations
+* **STATE_MEM_WAIT**: Completes data load, store, push, pop, call, call_ptr, or ret operations with SRAM/MMIO.
+* **STATE_MUL**: Executes sequential 32-cycle shift-and-add multiplication (with early exit when remaining multiplier bits are zero).
 * **STATE_HALT**: Halts execution, and raises `cpu_halt` pin.
 
-* For optimization it features a muxed ALU output in a separate always @(*) loop to reduce the amount of flip flops.
-* There is also a mux for the program counter in a separate always @(*) loop to advance the pc depending on the instruction.
-* The Stack Pointer starts at the top (255) and grows down, it points at the last space with data stored.
+* For optimization it features a muxed ALU output in a separate `always @(*)` block and shared add/subtract/bitwise/shift datapaths to reduce area.
+* There is also a mux for the program counter in a separate `always @(*)` block to advance `pc` depending on the instruction.
+* The Stack Pointer is aliased to `R2` (`regs[2]`), starts at `0x0100`, and grows down (first push lands at `255` / `0xFF`).
 
 ### 3. SPI_Programmer.v
 Allows programs into on-chip SRAM via SPI:
@@ -119,6 +137,11 @@ Interfaces with four open-source [GF180MCU 256×8 SRAM macros](https://github.co
 * This allows for the CPU to address 32 bits with one address and prevents a multi-cycle instruction fetch 
 * Generates a 1-cycle `mem_ready` handshake acknowledging reads and writes.
 
+### 5. UART_TX.v
+Provides serial transmit (`8N1`) mapped to MMIO (`0x1010`–`0x1018`) and routed to `uio_out[4]`:
+* Defaults to a baud divisor of `87` (~115,200 baud at 10 MHz), adjustable at runtime via `0x1018`.
+* Exposes a `tx_busy` status bit at `0x1014` for polling before transmitting the next character.
+
 ---
 
 # PINOUT CONFIGURATION
@@ -140,10 +163,10 @@ Dynoputer uses standard Tiny Tapeout pins as follows:
 | **`uio[1]`** | `out_sig` | Output | Pulses high for 1 clock cycle when `OUT` executes |
 | **`uio[2]`** | `prog_active`| Output | High while SPI programming is active |
 | **`uio[3]`** | `mem_ready` | Output | Internal memory read/write handshake signal |
-| **`uio[4]`** | `in_d1` | Input | General-purpose data input bit 1 (used by `IN` instruction) |
-| **`uio[5]`** | `in_d2` | Input | General-purpose data input bit 2 (used by `IN` instruction) |
-| **`uio[6]`** | `in_d3` | Input | General-purpose data input bit 3 (used by `IN` instruction) |
-| **`uio[7]`** | `in_d4` | Input | General-purpose data input bit 4 (used by `IN` instruction) |
+| **`uio[4]`** | `uart_tx` | Output | UART TX serial output (`8N1`) |
+| **`uio[5]`** | `in_d1` | Input | General-purpose data input bit 1 (used by `IN` instruction) |
+| **`uio[6]`** | `in_d2` | Input | General-purpose data input bit 2 (used by `IN` instruction) |
+| **`uio[7]`** | `in_d3` | Input | General-purpose data input bit 3 (used by `IN` instruction) |
 
 ---
 
@@ -151,13 +174,13 @@ Dynoputer uses standard Tiny Tapeout pins as follows:
 
 Automated testing is performed using **Cocotb** in test.py:
 
-1. **System Reset**: DUT is reset for 5 clock cycles at 20 MHz.
+1. **System Reset**: DUT is reset for 5 clock cycles.
 2. **SPI Loading**: The testbench initiates an SPI transaction:
    * Starting Address: `0x00`
-   * `0x38200014` = `LI  R1, 20` (Load 20 into R1)
-   * `0x3840001E` = `LI  R2, 30` (Load 30 into R2)
+   * `0x44200014` = `LI  R1, 20` (Load 20 into R1)
+   * `0x4440001E` = `LI  R2, 30` (Load 30 into R2)
    * `0x08611000` = `ADD R3, R1, R2` (R3 = 20 + 30 = 50)
-   * `0x8C030000` = `OUT R3` (Output R3 to external pins)
+   * `0x98030000` = `OUT R3` (Output R3 to external pins)
    * `0x04000000` = `HALT` (Halt CPU)
 3. **Execution**: `CS_n` is brought HIGH. The CPU leaves reset, executes the loaded program from address `0x00`, outputs `50` (`0x32`) onto `uo_out`, and halts with `uio_out[0] == 1`.
 
