@@ -37,11 +37,15 @@ localparam [2:0]
     STATE_FETCH_WAIT = 3'd1,
     STATE_EXEC = 3'd2, 
     STATE_MEM_WAIT = 3'd3,
-    STATE_HALT = 3'd4;
+    STATE_HALT = 3'd4,
+    STATE_MUL = 3'd5;
 
 reg [2:0] state;
 
-
+//multiply brother
+reg [31:0] mul_acc, mul_a, mul_b;
+reg [4:0]  mul_cnt;
+wire [31:0] mul_next_acc = mul_acc + (mul_b[0] ? mul_a : 32'd0);
 
 
 reg [WORD_WIDTH-1:0] instr; // instruction finally
@@ -82,7 +86,7 @@ wire [WORD_WIDTH-1:0] alu_sub_op2 = use_imm_subtract ? addi_imm_ext : reg_c_data
 
 wire [WORD_WIDTH:0] sub33 = {1'b0, reg_b_data} - {1'b0, alu_sub_op2};
 
-wire [WORD_WIDTH-1:0] mult_res = 32'd0;
+
 
 //bitwise
 wire [WORD_WIDTH-1:0] imm_zext = {16'h0000, imm16}; // zero extended imemdiate
@@ -126,7 +130,7 @@ always @(*) begin
         OP_ADD: alu_out = sum33[WORD_WIDTH-1:0];
         OP_ADDI: alu_out = sum33[WORD_WIDTH-1:0];
         OP_SUB: alu_out = sub33[WORD_WIDTH-1:0];
-        OP_MUL: alu_out = mult_res;
+
 
         OP_XOR, OP_XOR_IMM: alu_out = bitwise_xor;
         OP_AND, OP_AND_IMM: alu_out = bitwise_and;
@@ -184,10 +188,14 @@ always @(*) begin
 
                 OP_HALT: next_pc = pc;
 
+                OP_MUL: next_pc = pc;
                 default: next_pc = pc + 32'd1;
             endcase
         end
 
+        STATE_MUL: begin
+            next_pc = pc + 32'd1;
+        end
         STATE_MEM_WAIT: begin
             if (mem_ready) begin
                 if (opcode == OP_CALL) begin
@@ -230,6 +238,11 @@ always @(posedge clk or negedge rst_n) begin
         halt <= 1'b0;
         out_sig <= 1'b0;
         out_data <= {WORD_WIDTH{1'b0}};
+
+        mul_acc <= 32'd0;
+        mul_a <= 32'd0;
+        mul_b <= 32'd0;
+        mul_cnt <= 5'd0;
 
         for (i = 0; i < REG_SIZE; i = i + 1) begin
             if (i == REG_SP) begin
@@ -309,11 +322,11 @@ always @(posedge clk or negedge rst_n) begin
 
 
                     OP_MUL: begin
-                        if (ra != 5'd0) begin
-                            regs[ra] <= alu_out;
-                        end
-                        pc <= next_pc;
-                        state <= STATE_FETCH_REQ;
+                        mul_acc <= 32'd0;
+                        mul_a <= reg_b_data;
+                        mul_b <= reg_c_data;
+                        mul_cnt <= 5'd31;
+                        state <= STATE_MUL;
                     end
 
                     //Bitwise Operations
@@ -470,6 +483,20 @@ always @(posedge clk or negedge rst_n) begin
                 end
             end
 
+            STATE_MUL: begin
+                if (mul_b == 32'd0 || mul_cnt == 5'd0) begin
+                    if (ra != 5'd0) begin
+                        regs[ra] <= mul_next_acc;
+                    end
+                    pc <= next_pc;
+                    state <= STATE_FETCH_REQ;
+                end else begin
+                    mul_acc <= mul_next_acc;
+                    mul_a <= {mul_a[30:0], 1'b0};
+                    mul_b <= {1'b0, mul_b[31:1]};
+                    mul_cnt <= mul_cnt - 5'd1;
+                end
+            end
             STATE_HALT: begin
                 halt <= 1'b1;
                 mem_req <= 1'b0;
