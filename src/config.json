@@ -32,7 +32,7 @@
 
   "//": "Here are some of the variables you may want to change:",
 
-  "PL_TARGET_DENSITY_PCT": 40,
+  "PL_TARGET_DENSITY_PCT": 45,
   "GRT_OVERFLOW_ITERATIONS": 150,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
@@ -132,19 +132,19 @@
       },
       "instances": {
         "u_sram_ctrl.sram_inst_0": {
-          "location": [66.2, 215.0],
+          "location": [50.0, 65.0],
           "orientation": "N"
         },
         "u_sram_ctrl.sram_inst_1": {
-          "location": [399.5, 215.0],
+          "location": [50.0, 365.0],
           "orientation": "N"
         },
         "u_sram_ctrl.sram_inst_2": {
-          "location": [732.8, 215.0],
+          "location": [1082.3, 65.0],
           "orientation": "N"
         },
         "u_sram_ctrl.sram_inst_3": {
-          "location": [1066.1, 215.0],
+          "location": [1082.3, 365.0],
           "orientation": "N"
         }
       }
