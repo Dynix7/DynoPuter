@@ -53,15 +53,42 @@ module tt_um_Dynoputer (
   wire [WORD_WIDTH-1:0] cpu_out_data;
   wire [WORD_WIDTH-1:0] cpu_pc;
 
-  // switching between who has control over sram (programmer vs cpu)
-  wire mem_req = prog_active ? prog_mem_req : cpu_mem_req;
-  wire mem_wq = prog_active ? prog_mem_wq : cpu_mem_wq;
-  wire [7:0] mem_addr = prog_active ? prog_mem_addr : cpu_mem_addr[7:0];
-  wire [WORD_WIDTH-1:0] mem_wdata = prog_active ? prog_mem_wdata : cpu_mem_wdata;
-  
+wire cpu_rst_n = rst_n && !prog_active; // resets when programmer active
+wire [7:0] cpu_inputs = {3'b000, uio_in[7:4], ui_in[7]};
 
-  wire cpu_rst_n = rst_n && !prog_active; // resets when programmer active
-  wire [7:0] cpu_inputs = {3'b000, uio_in[7:4], ui_in[7]};
+// MMIO decode (>= 0x1000)
+wire cpu_is_mmio = !prog_active && cpu_mem_req && (cpu_mem_addr >= 32'h0000_1000);
+
+// switching between who has control over sram (programmer vs cpu, gated during MMIO)
+wire mem_req = prog_active ? prog_mem_req : (cpu_is_mmio ? 1'b0 : cpu_mem_req);
+wire mem_wq = prog_active ? prog_mem_wq : cpu_mem_wq;
+wire [7:0] mem_addr = prog_active ? prog_mem_addr : cpu_mem_addr[7:0];
+wire [WORD_WIDTH-1:0] mem_wdata = prog_active ? prog_mem_wdata : cpu_mem_wdata;
+
+// Free-running 32-bit cycle counter (MMIO 0x1000)
+reg [WORD_WIDTH-1:0] cycle_cnt;
+reg [WORD_WIDTH-1:0] mmio_rdata;
+reg mmio_ready;
+
+always @(posedge clk or negedge cpu_rst_n) begin
+  if (!cpu_rst_n) begin
+    cycle_cnt <= 32'd0;
+    mmio_rdata <= 32'd0;
+    mmio_ready <= 1'b0;
+  end else begin
+    cycle_cnt <= cycle_cnt + 32'd1;
+
+    if (cpu_is_mmio && !mmio_ready) begin
+      mmio_ready <= 1'b1;
+      mmio_rdata <= (cpu_mem_addr == 32'h0000_1000) ? cycle_cnt : 32'd0;
+    end else begin
+      mmio_ready <= 1'b0;
+    end
+  end
+end
+
+  wire [WORD_WIDTH-1:0] cpu_mem_rdata = cpu_is_mmio ? mmio_rdata : sram_rdata;
+  wire cpu_mem_ready = cpu_is_mmio ? mmio_ready : sram_ready;
 
   SPI_Programmer spi_programmer(
     .clk(clk),
@@ -89,9 +116,9 @@ module tt_um_Dynoputer (
     .mem_addr(cpu_mem_addr),
 
     .mem_wdata(cpu_mem_wdata),
-    .mem_rdata(sram_rdata),
+    .mem_rdata(cpu_mem_rdata),
 
-    .mem_ready(sram_ready),
+    .mem_ready(cpu_mem_ready),
 
     .halt(cpu_halt),
     .out_sig(cpu_out_sig),
@@ -152,6 +179,6 @@ module tt_um_Dynoputer (
   
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{uio_in[3:0], cpu_mem_addr[WORD_WIDTH-1:8], 1'b0};
+    wire _unused = &{uio_in[3:0], 1'b0};
 
 endmodule
