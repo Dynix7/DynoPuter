@@ -24,13 +24,21 @@ module UART_TX (
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            tx        <= 1'b1; // UART idle is high
+            tx        <= 1'b1; // idle is high
             busy_reg  <= 1'b0;
             shift_reg <= 9'h1FF;
             bit_cnt   <= 4'd0;
             baud_cnt  <= 16'd0;
 
+        end else if (!busy_reg) begin
+            tx <= 1'b1;
+            if (tx_start) begin
+                busy_reg <= 1'b1;
+                tx <= 1'b0; // start bit
+                shift_reg <= {1'b1, tx_data};
+                bit_cnt <= 4'd9; // 8 data bits + 1 stop bit
+                baud_cnt <= 16'd0;
+            end
         end
-
     end
 endmodule
