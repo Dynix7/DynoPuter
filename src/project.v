@@ -79,13 +79,13 @@ wire uart_tx_busy;
 always @(posedge clk or negedge cpu_rst_n) begin
   if (!cpu_rst_n) begin
     cycle_cnt <= 32'd0;
-    mmio_rdata    <= 32'd0;
-    mmio_ready    <= 1'b0;
+    mmio_rdata <= 32'd0;
+    mmio_ready <= 1'b0;
     uart_tx_start <= 1'b0;
-    uart_tx_data  <= 8'd0;
+    uart_tx_data <= 8'd0;
     uart_baud_div <= 16'd87; // ~115200 baud at 10 MHz
   end else begin
-    cycle_cnt     <= cycle_cnt + 32'd1;
+    cycle_cnt <= cycle_cnt + 32'd1;
     uart_tx_start <= 1'b0;
 
     if (cpu_is_mmio && !mmio_ready) begin
@@ -95,7 +95,7 @@ always @(posedge clk or negedge cpu_rst_n) begin
         case (cpu_mem_addr)
           32'h0000_1010: begin
             if (!uart_tx_busy) begin
-              uart_tx_data  <= cpu_mem_wdata[7:0];
+              uart_tx_data <= cpu_mem_wdata[7:0];
               uart_tx_start <= 1'b1;
             end
           end
@@ -107,7 +107,7 @@ always @(posedge clk or negedge cpu_rst_n) begin
           32'h0000_1000: mmio_rdata <= cycle_cnt;
           32'h0000_1014: mmio_rdata <= {31'd0, uart_tx_busy};
           32'h0000_1018: mmio_rdata <= {16'd0, uart_baud_div};
-          default:       mmio_rdata <= 32'd0;
+          default: mmio_rdata <= 32'd0;
         endcase
       end
     end else begin
@@ -115,6 +115,16 @@ always @(posedge clk or negedge cpu_rst_n) begin
     end
   end
 end
+
+  UART_TX u_uart_tx (
+  .clk (clk),
+  .rst_n (cpu_rst_n),
+  .tx_start (uart_tx_start),
+  .tx_data (uart_tx_data),
+  .baud_div (uart_baud_div),
+  .tx (uart_tx_pin),
+  .tx_busy (uart_tx_busy)
+  );
 
   wire [WORD_WIDTH-1:0] cpu_mem_rdata = cpu_is_mmio ? mmio_rdata : sram_rdata;
   wire cpu_mem_ready = cpu_is_mmio ? mmio_ready : sram_ready;
@@ -204,10 +214,11 @@ end
   assign uio_out[1] = cpu_out_sig;
   assign uio_out[2] = prog_active;
   assign uio_out[3] = sram_ready;
-  assign uio_out[7:4] = 4'b0000; // low cuz they're being used inputs
+  assign uio_out[4] = uart_tx_pin;
+  assign uio_out[7:5] = 3'b000;
   
 
   // List all unused inputs to prevent warnings
-    wire _unused = &{uio_in[3:0], 1'b0};
+  wire _unused = &{uio_in[4:0], 1'b0};
 
 endmodule
