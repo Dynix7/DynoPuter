@@ -9,7 +9,9 @@
     "dir::project.v",
     "dir::CPU32_Core.v",
     "dir::SRAM_Wrapper.v",
-    "dir::SPI_Programmer.v"
+    "dir::SPI_Programmer.v",
+    "dir::UART_TX.v"
+
   ],
   "DIE_AREA": [0, 0, 1433.6, 655.2],
   "RT_MAX_LAYER": "Metal4",
