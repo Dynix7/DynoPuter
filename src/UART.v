@@ -11,7 +11,7 @@ module UART_TX (
     input  wire tx_start,
     input  wire [7:0] tx_data,
     input  wire [15:0] baud_div,
-    output reg  tx,
+    output reg tx,
     output wire tx_busy
 );
 
@@ -55,5 +55,20 @@ module UART_TX (
             end
         end
     end
+
+endmodule
+
+
+
+
+module UART_RX (
+    input  wire clk,
+    input  wire rst_n,
+    input  wire rx,
+    input  wire [15:0] baud_div,
+    output reg [7:0] rx_data,
+    output reg rx_valid_pulse
+);
+
 
 endmodule
