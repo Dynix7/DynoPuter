@@ -120,6 +120,21 @@ module UART_RX (
                     end
                 end
 
+
+                STATE_DATA: begin
+                    if ((baud_cnt + 16'd1) >= baud_div) begin
+                        baud_cnt  <= 16'd0;
+                        shift_reg <= {rx_bit, shift_reg[7:1]}; //shifts in data
+                        if (bit_cnt == 3'd7) begin
+                            state <= STATE_STOP; //reaches byte = stop
+                        end else begin
+                            bit_cnt <= bit_cnt + 3'd1;
+                        end
+                    end else begin
+                        baud_cnt <= baud_cnt + 16'd1;
+                    end
+                end
+
             endcase
         end
     end
