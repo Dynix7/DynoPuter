@@ -70,5 +70,20 @@ module UART_RX (
     output reg rx_valid_pulse
 );
 
+    localparam [1:0]
+    STATE_IDLE = 2'd0,
+    STATE_START = 2'd1,
+    STATE_DATA = 2'd2,
+    STATE_STOP = 2'd3;
+
+    reg [1:0] state;
+    reg [1:0] rx_sync;
+    reg [15:0] baud_cnt;
+    reg [2:0] bit_cnt;
+    reg [7:0] shift_reg;
+
+    wire rx_bit = rx_sync[1];
+    wire [15:0] half_baud = {1'b0, baud_div[15:1]};
+
 
 endmodule
