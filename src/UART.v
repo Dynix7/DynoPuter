@@ -103,10 +103,24 @@ module UART_RX (
                     baud_cnt <= 16'd0;
                     bit_cnt <= 3'd0;
                     if (!rx_bit) begin
-                        state <= STATE_START;
+                        state <= STATE_START; //if possible state bit go to start
+                    end
+                end
+
+                STATE_START: begin
+                    if ((baud_cnt + 16'd1) >= half_baud) begin //checks in the middle of the baud for best reading
+                        baud_cnt <= 16'd0;
+                        if (!rx_bit) begin
+                            state <= STATE_DATA; //if good, read data
+                        end else begin
+                            state <= STATE_IDLE;
+                        end
+                    end else begin
+                        baud_cnt <= baud_cnt + 16'd1; //iincrements to wait for the baud middle
                     end
                 end
 
             endcase
+        end
     end
 endmodule
