@@ -94,7 +94,19 @@ module UART_RX (
             shift_reg <= 8'd0;
             rx_data <= 8'd0;
             rx_valid_pulse <= 1'b0;
-        end
+        end else begin
+            rx_sync <= {rx_sync[0], rx};
+            rx_valid_pulse <= 1'b0;
 
+            case (state)
+                STATE_IDLE: begin
+                    baud_cnt <= 16'd0;
+                    bit_cnt <= 3'd0;
+                    if (!rx_bit) begin
+                        state <= STATE_START;
+                    end
+                end
+
+            endcase
     end
 endmodule
