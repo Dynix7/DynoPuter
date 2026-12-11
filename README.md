@@ -3,7 +3,7 @@
 # Dynoputer - 32-Bit RISC-Inspiried CPU
 
 ### WHAT IS THIS PROJECT?
-**Dynoputer** is a 32-bit CPU with 32-bit instruction, a 32-bit datapath, 32 registers (32-bits each), 256 x 32 bit internal SRAM, memory-mapped peripherals (32-bit cycle counter & UART TX), and programable using SPI.
+**Dynoputer** is a 32-bit CPU with 32-bit instruction, a 32-bit datapath, 32 registers (32-bits each), 256 x 32 bit internal SRAM, memory-mapped peripherals (32-bit cycle counter & UART TX/RX), and programable using SPI.
 
 I pursued this project as a follow up to one of my previous projetcs, being a Chip-8 Emulator. From the Chip-8 emulator I already had an understanding of registers, opcodes, pointers, the stack, etc. With this, I gained a deeper understanding of how everything is actually implemented within hardware and a HDL. It is written in Verilog for the GlobalFoundries 180nm (GF180MCU) process via Tiny Tapeout.
 
@@ -22,7 +22,7 @@ This project is sponsored by Hack Club ASIC (a program helping high school stude
 * **Stack**: Stack Pointer (`R2`) initialized at `0x0100` (grows down) + Push, Pop, Call, Call_Ptr, and Ret Instructions
 * **Comparisons & Branching**: Direct-compare branch instructions (`BEQ`–`BGEU`) and `SLT`/`SLTU`/`SLTI`/`SLTIU` set-less-than instructions
 * **On-Chip Memory**: Quad 256×8 SRAM macros to form a total of 256x32 SRAM for the CPU
-* **Peripherals (MMIO)**: 32-bit free-running cycle counter (`0x1000`) and programmable-baud UART transmitter (`0x1010`–`0x1018`)
+* **Peripherals (MMIO)**: 32-bit free-running cycle counter (`0x1000`) and programmable-baud UART transceiver (`TX`/`RX`, `0x1010`–`0x1018`)
 * **Programming Interface**: SPI Slave Loader to write directly to SRAM with an external programmer
 * **Target Frequency**: 10 MHz (100 ns clock period)
 
@@ -88,8 +88,8 @@ Dynoputer uses fixed-length 32-bit instructions categorized into three encoding 
 | :--- | :--- | :---: | :--- |
 | `0x0000 – 0x00FF` | On-Chip SRAM | R/W | 256 × 32-bit word RAM (1 KB total) |
 | `0x1000` | Cycle Counter | R | Free-running 32-bit clock cycle counter |
-| `0x1010` | UART TX Data | W | Writing `[7:0]` transmits byte on `uio[4]` (`8N1`) |
-| `0x1014` | UART Status | R | Bit `0`: `tx_busy` (`1` = transmitting, `0` = ready) |
+| `0x1010` | UART Data | R/W | Write `[7:0]` transmits byte on `uio[4]` (`8N1`); Read `[7:0]` returns received byte from `uio[5]` and clears `rx_valid`/`rx_overrun` |
+| `0x1014` | UART Status | R | Bit `0`: `tx_busy` (`1` = transmitting); Bit `1`: `rx_valid` (`1` = unread RX byte); Bit `2`: `rx_overrun` (`1` = RX byte overwritten) |
 | `0x1018` | UART Baud Divisor | R/W | `[15:0]` clocks per bit (default `87` ≈ 115,200 baud @ 10 MHz) |
 
 
@@ -99,7 +99,7 @@ Dynoputer uses fixed-length 32-bit instructions categorized into three encoding 
 ### 1. tt_um_Dynoputer (Top Module)
 * Connects the design to IO. 
 * Manages the connections between modules.
-* Memory Bus Multiplexer for control of the SRAM between `SPI_Programmer` and `CPU32_Core`, plus an MMIO bus decoder (`>= 0x1000`) for the 32-bit cycle counter and `UART_TX`.
+* Memory Bus Multiplexer for control of the SRAM between `SPI_Programmer` and `CPU32_Core`, plus an MMIO bus decoder (`>= 0x1000`) for the 32-bit cycle counter and `UART_TX` / `UART_RX`.
 * Output Latch & Multiplexer: Allows toggling between all 4 bytes of the 32-bit `OUT` register or the Program Counter using `byte_select[1:0]` and `debug_select`.
 
 ### 2. CPU32_Core.v
@@ -137,10 +137,11 @@ Interfaces with four open-source [GF180MCU 256×8 SRAM macros](https://github.co
 * This allows for the CPU to address 32 bits with one address and prevents a multi-cycle instruction fetch 
 * Generates a 1-cycle `mem_ready` handshake acknowledging reads and writes.
 
-### 5. UART_TX.v
-Provides serial transmit (`8N1`) mapped to MMIO (`0x1010`–`0x1018`) and routed to `uio_out[4]`:
-* Defaults to a baud divisor of `87` (~115,200 baud at 10 MHz), adjustable at runtime via `0x1018`.
-* Exposes a `tx_busy` status bit at `0x1014` for polling before transmitting the next character.
+### 5. UART.v (`UART_TX` & `UART_RX`)
+Provides full-duplex serial transmit and receive (`8N1`) mapped to MMIO (`0x1010`–`0x1018`):
+* `UART_TX` drives `uio_out[4]` and exposes `tx_busy` on bit `0` of `0x1014`.
+* `UART_RX` samples `uio_in[5]` through a 2-FF synchronizer, validates the start bit at mid-bit, latches received bytes into the RX buffer, and exposes `rx_valid` (bit `1`) and `rx_overrun` (bit `2`) on `0x1014` (cleared on read of `0x1010`).
+* Both modules share the runtime-configurable baud divisor at `0x1018` (defaults to `87`, ~115,200 baud at 10 MHz).
 
 ---
 
@@ -162,9 +163,9 @@ Dynoputer uses standard Tiny Tapeout pins as follows:
 | **`uio[0]`** | `cpu_halt` | Output | High when CPU executes `HALT` (`0x04000000`) |
 | **`uio[1]`** | `out_sig` | Output | Pulses high for 1 clock cycle when `OUT` executes |
 | **`uio[2]`** | `prog_active`| Output | High while SPI programming is active |
-| **`uio[3]`** | `mem_ready` | Output | Internal memory read/write handshake signal |
+| **`uio[3]`** | `in_d1` | Input | General-purpose data input bit 1 (used by `IN` instruction) |
 | **`uio[4]`** | `uart_tx` | Output | UART TX serial output (`8N1`) |
-| **`uio[5]`** | `in_d1` | Input | General-purpose data input bit 1 (used by `IN` instruction) |
+| **`uio[5]`** | `uart_rx` | Input | UART RX serial input (`8N1`) |
 | **`uio[6]`** | `in_d2` | Input | General-purpose data input bit 2 (used by `IN` instruction) |
 | **`uio[7]`** | `in_d3` | Input | General-purpose data input bit 3 (used by `IN` instruction) |
 
@@ -201,7 +202,7 @@ Image of the CPU outputting 50 to it's pins and entering a halt state.
 # FPGA Verification
 Using FPGAs.online by Tiny Tapeout I was able to get my CPU running on real hardware. I ran the FPGA_test.py program on it and it passed the test.
 
-<img width="622" height="503" alt="fpga2" src="https://github.com/user-attachments/assets/105aa7e9-562c-4565-a5cb-b076dd1f8db3" />
+<img width="622" height="503" alt="fpga2" src="https://github.com/user-attachments/assets/105aa7e9-c534-4565-a5cb-b076dd1f8db3" />
 <img width="658" height="575" alt="fpga" src="https://github.com/user-attachments/assets/a6ee2ed7-c069-43d3-9f97-582d4a672d13" />
 
 

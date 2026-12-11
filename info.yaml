@@ -51,9 +51,9 @@ pinout:
   uio[0]: "cpu_halt"
   uio[1]: "out_sig"
   uio[2]: "prog_active"
-  uio[3]: "mem_ready"
+  uio[3]: "in_d1"
   uio[4]: "uart_tx"
-  uio[5]: "in_d1"
+  uio[5]: "uart_rx"
   uio[6]: "in_d2"
   uio[7]: "in_d3"
 

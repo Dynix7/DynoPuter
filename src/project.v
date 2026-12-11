@@ -26,7 +26,7 @@ module tt_um_Dynoputer (
 
   wire cpu_run_en = ena && cpu_en_input;
 
-  assign uio_oe = 8'b00011111; // uio[4:0] outputs, uio[7:5] inputs uio[4] is uart
+  assign uio_oe = 8'b00010111; // uio[4], uio[2:0] outputs; uio[7:5], uio[3] inputs
 
 
   // itneterconnect wires
@@ -54,7 +54,7 @@ module tt_um_Dynoputer (
   wire [WORD_WIDTH-1:0] cpu_pc;
 
 wire cpu_rst_n = rst_n && !prog_active; // resets when programmer active
-wire [7:0] cpu_inputs = {4'b0000, uio_in[7:5], ui_in[7]};
+wire [7:0] cpu_inputs = {4'b0000, uio_in[7:6], uio_in[3], ui_in[7]};
 
 // MMIO decode (>= 0x1000)
 wire cpu_is_mmio = !prog_active && cpu_mem_req && (cpu_mem_addr >= MMIO_BASE_ADDR);
@@ -248,12 +248,12 @@ end
   assign uio_out[0] = cpu_halt;
   assign uio_out[1] = cpu_out_sig;
   assign uio_out[2] = prog_active;
-  assign uio_out[3] = sram_ready;
+  assign uio_out[3] = 1'b0;
   assign uio_out[4] = uart_tx_pin;
   assign uio_out[7:5] = 3'b000;
   
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{uio_in[4:0], 1'b0};
+  wire _unused = &{uio_in[4], uio_in[2:0], 1'b0};
 
 endmodule
