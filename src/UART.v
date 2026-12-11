@@ -135,6 +135,21 @@ module UART_RX (
                     end
                 end
 
+                STATE_STOP: begin
+                    if ((baud_cnt + 16'd1) >= baud_div) begin
+                        baud_cnt <= 16'd0; //clears reg
+                        if (rx_bit) begin
+                            rx_data <= shift_reg; //sends data out
+                            rx_valid_pulse <= 1'b1;
+                        end
+                        state <= STATE_IDLE;
+                    end else begin
+                        baud_cnt <= baud_cnt + 16'd1;
+                    end
+                end
+
+                default: state <= STATE_IDLE;
+
             endcase
         end
     end
