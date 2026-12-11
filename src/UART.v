@@ -85,5 +85,16 @@ module UART_RX (
     wire rx_bit = rx_sync[1];
     wire [15:0] half_baud = {1'b0, baud_div[15:1]};
 
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            rx_sync <= 2'b11;
+            state <= STATE_IDLE;
+            baud_cnt <= 16'd0;
+            bit_cnt <= 3'd0;
+            shift_reg <= 8'd0;
+            rx_data <= 8'd0;
+            rx_valid_pulse <= 1'b0;
+        end
 
+    end
 endmodule
