@@ -57,7 +57,7 @@ wire cpu_rst_n = rst_n && !prog_active; // resets when programmer active
 wire [7:0] cpu_inputs = {4'b0000, uio_in[7:5], ui_in[7]};
 
 // MMIO decode (>= 0x1000)
-wire cpu_is_mmio = !prog_active && cpu_mem_req && (cpu_mem_addr >= 32'h0000_1000);
+wire cpu_is_mmio = !prog_active && cpu_mem_req && (cpu_mem_addr >= MMIO_BASE_ADDR);
 
 // switching between who has control over sram (programmer vs cpu, gated during MMIO)
 wire mem_req = prog_active ? prog_mem_req : (cpu_is_mmio ? 1'b0 : cpu_mem_req);
@@ -76,6 +76,15 @@ reg [15:0] uart_baud_div;
 wire uart_tx_pin;
 wire uart_tx_busy;
 
+wire uart_rx_pin = uio_in[5];
+wire [7:0] uart_rx_byte;
+wire uart_rx_done;
+reg [7:0] uart_rx_buf;
+reg uart_rx_valid;
+reg uart_rx_overrun;
+
+wire mmio_rx_read = cpu_is_mmio && !mmio_ready && !cpu_mem_wq && (cpu_mem_addr == MMIO_UART_DATA);
+
 always @(posedge clk or negedge cpu_rst_n) begin
   if (!cpu_rst_n) begin
     cycle_cnt <= 32'd0;
@@ -83,7 +92,11 @@ always @(posedge clk or negedge cpu_rst_n) begin
     mmio_ready <= 1'b0;
     uart_tx_start <= 1'b0;
     uart_tx_data <= 8'd0;
-    uart_baud_div <= 16'd87; // ~115200 baud at 10 MHz
+    uart_baud_div <= 16'd87; //~115200 baud at 10 MHz
+    uart_rx_buf <= 8'd0;
+    uart_rx_valid <= 1'b0;
+    uart_rx_overrun <= 1'b0;
+
   end else begin
     cycle_cnt <= cycle_cnt + 32'd1;
     uart_tx_start <= 1'b0;
@@ -92,26 +105,39 @@ always @(posedge clk or negedge cpu_rst_n) begin
       mmio_ready <= 1'b1;
 
       if (cpu_mem_wq) begin
-        case (cpu_mem_addr)
-          32'h0000_1010: begin
-            if (!uart_tx_busy) begin
-              uart_tx_data <= cpu_mem_wdata[7:0];
-              uart_tx_start <= 1'b1;
+              case (cpu_mem_addr)
+                MMIO_UART_DATA: begin
+                  if (!uart_tx_busy) begin
+                    uart_tx_data <= cpu_mem_wdata[7:0];
+                    uart_tx_start <= 1'b1;
+                  end
+                end
+                MMIO_UART_BAUD: uart_baud_div <= cpu_mem_wdata[15:0];
+                default: ;
+              endcase
+            end else begin
+              case (cpu_mem_addr)
+                MMIO_CYCLE_CNT: mmio_rdata <= cycle_cnt;
+                MMIO_UART_DATA: begin
+                  mmio_rdata <= {24'd0, uart_rx_buf};
+                  uart_rx_valid <= 1'b0;
+                  uart_rx_overrun <= 1'b0;
+                end
+                MMIO_UART_STATUS: mmio_rdata <= {29'd0, uart_rx_overrun, uart_rx_valid, uart_tx_busy};
+                MMIO_UART_BAUD: mmio_rdata <= {16'd0, uart_baud_div};
+                default: mmio_rdata <= 32'd0;
+              endcase
             end
-          end
-          32'h0000_1018: uart_baud_div <= cpu_mem_wdata[15:0];
-          default: ;
-        endcase
-      end else begin
-        case (cpu_mem_addr)
-          32'h0000_1000: mmio_rdata <= cycle_cnt;
-          32'h0000_1014: mmio_rdata <= {31'd0, uart_tx_busy};
-          32'h0000_1018: mmio_rdata <= {16'd0, uart_baud_div};
-          default: mmio_rdata <= 32'd0;
-        endcase
-      end
     end else begin
       mmio_ready <= 1'b0;
+    end
+
+    if (uart_rx_done) begin
+      if (uart_rx_valid && !mmio_rx_read) begin
+        uart_rx_overrun <= 1'b1;
+      end
+      uart_rx_buf <= uart_rx_byte;
+      uart_rx_valid <= 1'b1;
     end
   end
 end
@@ -124,6 +150,15 @@ end
   .baud_div (uart_baud_div),
   .tx (uart_tx_pin),
   .tx_busy (uart_tx_busy)
+  );
+
+  UART_RX u_uart_rx (
+  .clk (clk),
+  .rst_n (cpu_rst_n),
+  .rx (uart_rx_pin),
+  .baud_div (uart_baud_div),
+  .rx_data (uart_rx_byte),
+  .rx_valid_pulse (uart_rx_done)
   );
 
   wire [WORD_WIDTH-1:0] cpu_mem_rdata = cpu_is_mmio ? mmio_rdata : sram_rdata;

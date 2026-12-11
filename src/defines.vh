@@ -123,4 +123,12 @@ localparam REG_SIZE = 32;
 localparam REG_0 = 32'd0;
 
 localparam REG_SP = 2;
+
+
+//MMIO addresses
+localparam [31:0] MMIO_BASE_ADDR = 32'h0000_1000;
+localparam [31:0] MMIO_CYCLE_CNT = 32'h0000_1000;
+localparam [31:0] MMIO_UART_DATA = 32'h0000_1010; //W: TX byte, R: RX byte
+localparam [31:0] MMIO_UART_STATUS = 32'h0000_1014; //R: {rx_overrun, rx_valid, tx_busy}
+localparam [31:0] MMIO_UART_BAUD = 32'h0000_1018; //R/W: baud_div[15:0]
 `endif
