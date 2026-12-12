@@ -5,10 +5,10 @@ MACRO art_bottom
   CLASS BLOCK ;
   ORIGIN 0 0 ;
   FOREIGN art_bottom 0 0 ;
-  SIZE 129.400 BY 13.400 ;
+  SIZE 181.200 BY 18.800 ;
   OBS
     LAYER Metal3 ;
-      RECT 0.000 0.000 129.400 13.400 ;
+      RECT 0.000 0.000 181.200 18.800 ;
   END
 END art_bottom
 END LIBRARY
