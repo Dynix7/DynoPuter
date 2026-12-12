@@ -158,7 +158,7 @@
       "lef": ["dir::art/art_top.lef"],
       "instances": {
         "u_art_top": {
-          "location": [1210.0, 608.0],
+          "location": [1238.7, 608.0],
           "orientation": "N"
         }
       }
@@ -168,7 +168,7 @@
       "lef": ["dir::art/art_bottom.lef"],
       "instances": {
         "u_art_bottom": {
-          "location": [1210.0, 16.0],
+          "location": [1220.0, 16.0],
           "orientation": "N"
         }
       }
