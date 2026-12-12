@@ -10,7 +10,8 @@
     "dir::CPU32_Core.v",
     "dir::SRAM_Wrapper.v",
     "dir::SPI_Programmer.v",
-    "dir::UART.v"
+    "dir::UART.v",
+    "dir::art_bb.v"
 
   ],
   "DIE_AREA": [0, 0, 1433.6, 655.2],
@@ -150,12 +151,34 @@
           "orientation": "N"
         }
       }
+    },
+    "art_top": {
+      "gds": ["dir::art/art_top.gds"],
+      "lef": ["dir::art/art_top.lef"],
+      "instances": {
+        "u_art_top": {
+          "location": [1280.0, 610.0],
+          "orientation": "N"
+        }
+      }
+    },
+    "art_bottom": {
+      "gds": ["dir::art/art_bottom.gds"],
+      "lef": ["dir::art/art_bottom.lef"],
+      "instances": {
+        "u_art_bottom": {
+          "location": [1200, 12.5],
+          "orientation": "N"
+        }
+      }
     }
   },
 
 
   "MAGIC_EXT_ABSTRACT_CELLS": [
-    "gf180mcu_ocd_ip_sram__sram256x8m8wm1"
+    "gf180mcu_ocd_ip_sram__sram256x8m8wm1",
+    "art_top",
+    "art_bottom"
   ],
   "ERROR_ON_ILLEGAL_OVERLAPS": 0
 }

@@ -256,4 +256,6 @@ end
   // List all unused inputs to prevent warnings
   wire _unused = &{uio_in[4], uio_in[2:0], 1'b0};
 
+  (* keep *) art_top u_art_top ();
+  (* keep *) art_bottom u_art_bottom ();
 endmodule
