@@ -29,8 +29,6 @@ module CPU32_Core(
     output reg [WORD_WIDTH-1:0] pc
 );
 
-integer k;
-
 //state machine for cpu, mostly memory waiting slop
 localparam [2:0]
     STATE_FETCH_REQ = 3'd0, //fetch operations
@@ -90,24 +88,37 @@ reg rf_we;
 reg [4:0] rf_waddr;
 reg [WORD_WIDTH-1:0] rf_wdata;
 
+// 2-level write-enable pre-decode (4 bank enables + 8 index enables) to cut comparator fanout
+reg [3:0] rf_we_bank;
+reg [7:0] rf_we_idx;
+always @(*) begin
+    rf_we_bank = 4'b0000;
+    rf_we_idx  = 8'b0000_0000;
+    if (rf_we) begin
+        rf_we_bank[rf_waddr[4:3]] = 1'b1;
+    end
+    rf_we_idx[rf_waddr[2:0]] = 1'b1;
+end
+
 genvar g;
 generate
     for (g = 1; g < REG_SIZE; g = g + 1) begin : gen_regs
         reg [WORD_WIDTH-1:0] reg_q;
+        wire reg_we = rf_we_bank[g / 8] && rf_we_idx[g % 8];
         assign rf_flat[g*WORD_WIDTH +: WORD_WIDTH] = reg_q;
 
         if (g == REG_SP) begin : gen_sp
             always @(posedge clk or negedge rst_n) begin
                 if (!rst_n) begin
                     reg_q <= SP_START;
-                end else if (rf_we && (rf_waddr == g[4:0])) begin
+                end else if (reg_we) begin
                     reg_q <= rf_wdata;
                 end
             end
         end else begin : gen_gp
             //GP regs have no async reset to save reset-tree routing and FF area
             always @(posedge clk) begin
-                if (rf_we && (rf_waddr == g[4:0])) begin
+                if (reg_we) begin
                     reg_q <= rf_wdata;
                 end
             end
@@ -136,33 +147,62 @@ always @(*) begin
     endcase
 end
 
-wire [WORD_WIDTH-1:0] reg_rdata = ({27'd0, reg_raddr} < REG_SIZE)
-    ? rf_flat[({27'd0, reg_raddr} * WORD_WIDTH) +: WORD_WIDTH]
-    : {WORD_WIDTH{1'b0}};
+// Pad RF to 32 entries so banked mux uses constant bit-slices
+wire [32*WORD_WIDTH-1:0] rf_padded;
+assign rf_padded[REG_SIZE*WORD_WIDTH-1:0] = rf_flat;
+generate
+    if (REG_SIZE < 32) begin : gen_rf_pad
+        assign rf_padded[32*WORD_WIDTH-1 : REG_SIZE*WORD_WIDTH] = {(32-REG_SIZE)*WORD_WIDTH{1'b0}};
+    end
+endgenerate
+
+// 2-level 4x8 banked read mux (replaces 1024-bit dynamic shift/mux wire explosion)
+wire [4*WORD_WIDTH-1:0] bank_rdata;
+genvar bk;
+generate
+    for (bk = 0; bk < 4; bk = bk + 1) begin : gen_rf_bank_mux
+        reg [WORD_WIDTH-1:0] bk_out;
+        always @(*) begin
+            case (reg_raddr[2:0])
+                3'd0: bk_out = rf_padded[((bk*8 + 0)*WORD_WIDTH) +: WORD_WIDTH];
+                3'd1: bk_out = rf_padded[((bk*8 + 1)*WORD_WIDTH) +: WORD_WIDTH];
+                3'd2: bk_out = rf_padded[((bk*8 + 2)*WORD_WIDTH) +: WORD_WIDTH];
+                3'd3: bk_out = rf_padded[((bk*8 + 3)*WORD_WIDTH) +: WORD_WIDTH];
+                3'd4: bk_out = rf_padded[((bk*8 + 4)*WORD_WIDTH) +: WORD_WIDTH];
+                3'd5: bk_out = rf_padded[((bk*8 + 5)*WORD_WIDTH) +: WORD_WIDTH];
+                3'd6: bk_out = rf_padded[((bk*8 + 6)*WORD_WIDTH) +: WORD_WIDTH];
+                3'd7: bk_out = rf_padded[((bk*8 + 7)*WORD_WIDTH) +: WORD_WIDTH];
+            endcase
+        end
+        assign bank_rdata[bk*WORD_WIDTH +: WORD_WIDTH] = bk_out;
+    end
+endgenerate
+
+reg [WORD_WIDTH-1:0] reg_rdata;
+always @(*) begin
+    case (reg_raddr[4:3])
+        2'd0: reg_rdata = bank_rdata[0*WORD_WIDTH +: WORD_WIDTH];
+        2'd1: reg_rdata = bank_rdata[1*WORD_WIDTH +: WORD_WIDTH];
+        2'd2: reg_rdata = bank_rdata[2*WORD_WIDTH +: WORD_WIDTH];
+        2'd3: reg_rdata = bank_rdata[3*WORD_WIDTH +: WORD_WIDTH];
+    endcase
+end
 
 
-// Unified bidirectional barrel shifter (shared by SHL/SHR/SRA in EXEC and a<<mul_cnt in MUL)
+// Separate left/right barrel shifters to eliminate full-width 0<->31 bit-reversal crossovers
 wire shift_left_en = (state == STATE_MUL) ? 1'b1 : op_is_shl;
 wire shift_sra_en = (state == STATE_MUL) ? 1'b0 : op_is_sra;
 wire [WORD_WIDTH-1:0] shift_src = (state == STATE_MUL) ? reg_rdata : mem_wdata;
 wire [4:0] shift_amt = (state == STATE_MUL) ? mul_cnt : (op_imm_shift ? imm16[4:0] : reg_rdata[4:0]);
 
-reg [WORD_WIDTH-1:0] shift_in;
-always @(*) begin
-    for (k = 0; k < WORD_WIDTH; k = k + 1) begin
-        shift_in[k] = shift_left_en ? shift_src[WORD_WIDTH-1-k] : shift_src[k];
-    end
-end
-
+wire [WORD_WIDTH-1:0] shift_left_res = shift_src << shift_amt;
 wire shift_fill = shift_sra_en ? shift_src[WORD_WIDTH-1] : 1'b0;
-wire signed [WORD_WIDTH:0] shift_raw = $signed({shift_fill, shift_in}) >>> shift_amt;
+wire signed [WORD_WIDTH:0] shift_right_raw = $signed({shift_fill, shift_src}) >>> shift_amt;
+wire [WORD_WIDTH-1:0] shift_right_res = shift_right_raw[WORD_WIDTH-1:0];
 
-reg [WORD_WIDTH-1:0] shift_res;
-always @(*) begin
-    for (k = 0; k < WORD_WIDTH; k = k + 1) begin
-        shift_res[k] = shift_left_en ? shift_raw[WORD_WIDTH-1-k] : shift_raw[k];
-    end
-end
+wire [WORD_WIDTH-1:0] shift_res = shift_left_en ? shift_left_res : shift_right_res;
+
+wire _unused_cpu = &{rf_we_bank, rf_we_idx, shift_right_raw[WORD_WIDTH], 1'b0};
 
 
 // Unified 33-bit ALU adder/subtractor (shared by ALU, PC+1, SP+/-1, MUL, and DIV)
