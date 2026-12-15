@@ -29,11 +29,11 @@
   "PL_MAX_DISPLACEMENT_Y": 500,
   "PL_MACRO_HALO": [10.0, 10.0],
 
-  "GRT_ADJUSTMENT": 0.10,
-  "GRT_MACRO_EXTENSION": 1,
+  "GRT_ADJUSTMENT": 0.15,
+  "GRT_MACRO_EXTENSION": 2,
   "GPL_CELL_PADDING": 1,
   "DPL_CELL_PADDING": 1,
-  "MAX_FANOUT_CONSTRAINT": 24,
+  "MAX_FANOUT_CONSTRAINT": 36,
   "RUN_HEURISTIC_DIODE_INSERTION": true,
   "GRT_ANTENNA_ITERS": 15,
   "GRT_ANTENNA_MARGIN": 20,
@@ -49,7 +49,7 @@
 
   "//": "Here are some of the variables you may want to change:",
 
-  "PL_TARGET_DENSITY_PCT": 55,
+  "PL_TARGET_DENSITY_PCT": 50,
   "GRT_OVERFLOW_ITERATIONS": 200,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
