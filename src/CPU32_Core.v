@@ -228,7 +228,7 @@ always @(*) begin
 
         default: begin
             add_op1 = mem_wdata;
-            add_op2 = 32'd0;
+            add_op2 = reg_rdata;
             add_sub = 1'b0;
         end
     endcase
@@ -244,12 +244,11 @@ wire div_q_bit = alu_cout;
 wire [WORD_WIDTH-1:0] div_next_rem = div_q_bit ? alu_sum : div_rem_shifted;
 wire [WORD_WIDTH-1:0] div_next_quo = {mem_wdata[WORD_WIDTH-2:0], div_q_bit};
 
-//bitwise (Rb is in mem_wdata)
-wire [WORD_WIDTH-1:0] bitwise_op2 = op_imm_bit ? imm_zext : reg_rdata;
+//bitwise (Rb is in mem_wdata; OP_NOT folded into XOR with all-1s)
+wire [WORD_WIDTH-1:0] bitwise_op2 = (opcode == OP_NOT) ? {WORD_WIDTH{1'b1}} : (op_imm_bit ? imm_zext : reg_rdata);
 wire [WORD_WIDTH-1:0] bitwise_xor = mem_wdata ^ bitwise_op2;
 wire [WORD_WIDTH-1:0] bitwise_and = mem_wdata & bitwise_op2;
 wire [WORD_WIDTH-1:0] bitwise_or = mem_wdata | bitwise_op2;
-wire [WORD_WIDTH-1:0] bitwise_not = ~mem_wdata;
 
 //branch target (mem_addr holds old_pc during STATE_EXEC) and conditionals
 wire [WORD_WIDTH-1:0] branch_target = mem_addr + imm_sext;
@@ -282,10 +281,9 @@ always @(*) begin
     case (opcode)
         OP_ADD, OP_ADDI, OP_SUB, OP_MOV: alu_out = alu_sum;
 
-        OP_XOR, OP_XOR_IMM: alu_out = bitwise_xor;
+        OP_XOR, OP_XOR_IMM, OP_NOT: alu_out = bitwise_xor;
         OP_AND, OP_AND_IMM: alu_out = bitwise_and;
         OP_OR, OP_OR_IMM: alu_out = bitwise_or;
-        OP_NOT: alu_out = bitwise_not;
 
         OP_SHL, OP_SHLI, OP_SHR, OP_SHRI, OP_SRA, OP_SRAI: alu_out = shift_res;
 
@@ -297,7 +295,7 @@ always @(*) begin
         OP_IN: alu_out = {24'd0, in_data};
 
         default: begin
-            alu_out = 32'h00000000;
+            alu_out = alu_sum;
             exec_reg_wb = 1'b0;
         end
     endcase
@@ -307,18 +305,16 @@ end
 always @(*) begin
     rf_we = 1'b0;
     rf_waddr = ra;
-    rf_wdata = alu_out;
+    rf_wdata = alu_out; // equals alu_sum during POP, RET, MUL, and DIV_NEG
 
     case (state)
         STATE_EXEC: begin
             if (op_sp_inc) begin // OP_POP, OP_RET increment SP early
                 rf_we = 1'b1;
                 rf_waddr = REG_SP[4:0];
-                rf_wdata = alu_sum;
             end else if (exec_reg_wb) begin
                 rf_we = 1'b1;
                 rf_waddr = ra;
-                rf_wdata = alu_out;
             end
         end
 
@@ -340,7 +336,6 @@ always @(*) begin
             if (mul_done) begin
                 rf_we = 1'b1;
                 rf_waddr = ra;
-                rf_wdata = alu_sum;
             end
         end
 
@@ -355,7 +350,6 @@ always @(*) begin
         STATE_DIV_NEG: begin
             rf_we = 1'b1;
             rf_waddr = ra;
-            rf_wdata = alu_sum;
         end
 
         default: begin
