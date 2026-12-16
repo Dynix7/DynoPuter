@@ -174,5 +174,3 @@ always @(posedge clk or negedge rst_n) begin
 end
  
 endmodule
-
-`default_nettype wire

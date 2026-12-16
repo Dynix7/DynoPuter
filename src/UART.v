@@ -154,5 +154,3 @@ module UART_RX (
         end
     end
 endmodule
-
-`default_nettype wire
