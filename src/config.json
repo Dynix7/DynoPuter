@@ -16,10 +16,9 @@
   "DIE_AREA": [0, 0, 1075.76, 736.96],
   "RT_MAX_LAYER": "Metal4",
   "SYNTH_STRATEGY": "AREA 2",
-  "SYNTH_ABC_DFF": true,
-  "MAX_FANOUT_CONSTRAINT": 24,
+  "MAX_FANOUT_CONSTRAINT": 28,
 
-  "PL_TARGET_DENSITY_PCT": 50,
+  "PL_TARGET_DENSITY_PCT": 55,
   "PL_ROUTABILITY_DRIVEN": true,
   "PL_TIME_DRIVEN": false,
   "PL_MACRO_HALO": [8.0, 8.0],
@@ -101,19 +100,19 @@
       },
       "instances": {
         "u_sram_ctrl.sram_inst_0": {
-          "location": [70.0, 80.0],
-          "orientation": "N"
+          "location": [60.0, 80.0],
+          "orientation": "S"
         },
         "u_sram_ctrl.sram_inst_1": {
-          "location": [70.0, 432.0],
-          "orientation": "N"
+          "location": [60.0, 437.0],
+          "orientation": "FN"
         },
         "u_sram_ctrl.sram_inst_2": {
-          "location": [704.4, 80.0],
-          "orientation": "N"
+          "location": [714.4, 80.0],
+          "orientation": "FS"
         },
         "u_sram_ctrl.sram_inst_3": {
-          "location": [704.4, 432.0],
+          "location": [714.4, 437.0],
           "orientation": "N"
         }
       }
