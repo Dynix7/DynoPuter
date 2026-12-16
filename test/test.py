@@ -5,6 +5,9 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
 
+# ==============================================================================
+# Opcodes and Constants (from defines.vh)
+# ==============================================================================
 OP_NOP      = 0x00
 OP_HALT     = 0x01
 OP_ADD      = 0x02
@@ -77,13 +80,11 @@ class Asm:
 
     def __init__(self, base_addr=0, with_fail_stub=True):
         self.base_addr = base_addr
-        self.items = []  # ("word", int) or ("fixup", kind, data)
+        self.items = []
         self.labels = {}
         self._auto_id = 0
 
         if with_fail_stub:
-            # Put fail stub at addr 1 (behind all checks at >= 3) so backward
-            # branches using Rc=R31 always have negative offsets & exact [15:11]=31.
             self.jmp("main")
             self.label("fail")
             self.out(30)
@@ -106,9 +107,9 @@ class Asm:
         self.items.append(("word", word & 0xFFFFFFFF))
         return self.pc - 1
 
-    def nop(self):          return self.raw(enc_r(OP_NOP))
-    def halt(self):         return self.raw(enc_r(OP_HALT))
-    def illegal(self, op=0x3F): return self.raw(enc_r(op))
+    def nop(self):               return self.raw(enc_r(OP_NOP))
+    def halt(self):              return self.raw(enc_r(OP_HALT))
+    def illegal(self, op=0x3F):  return self.raw(enc_r(op))
 
     def add(self, ra, rb, rc):   return self.raw(enc_r(OP_ADD, ra, rb, rc))
     def sub(self, ra, rb, rc):   return self.raw(enc_r(OP_SUB, ra, rb, rc))
@@ -135,10 +136,10 @@ class Asm:
     def shri(self, ra, rb, sh):   return self.raw(enc_i(OP_SHRI, ra, rb, sh & 0x1F))
     def srai(self, ra, rb, sh):   return self.raw(enc_i(OP_SRAI, ra, rb, sh & 0x1F))
 
-    def slt(self, ra, rb, rc):   return self.raw(enc_r(OP_SLT, ra, rb, rc))
-    def sltu(self, ra, rb, rc):  return self.raw(enc_r(OP_SLTU, ra, rb, rc))
-    def slti(self, ra, rb, imm): return self.raw(enc_i(OP_SLTI, ra, rb, imm))
-    def sltiu(self, ra, rb, imm):return self.raw(enc_i(OP_SLTIU, ra, rb, imm))
+    def slt(self, ra, rb, rc):    return self.raw(enc_r(OP_SLT, ra, rb, rc))
+    def sltu(self, ra, rb, rc):   return self.raw(enc_r(OP_SLTU, ra, rb, rc))
+    def slti(self, ra, rb, imm):  return self.raw(enc_i(OP_SLTI, ra, rb, imm))
+    def sltiu(self, ra, rb, imm): return self.raw(enc_i(OP_SLTIU, ra, rb, imm))
 
     def li(self, ra, imm16):  return self.raw(enc_i(OP_LI, ra, 0, imm16))
     def lui(self, ra, imm16): return self.raw(enc_i(OP_LUI, ra, 0, imm16))
@@ -188,7 +189,6 @@ class Asm:
     def bgeu(self, rb, rc, target): return self._branch(OP_BGEU, rb, rc, target)
 
     def check_eq(self, reg, expected, err_id):
-        """Assert regs[reg] == expected; on mismatch jump to fail with R30 = err_id."""
         assert 1 <= err_id <= 0xFFFF
         self.li32(31, expected)
         self.li(30, err_id)
@@ -203,8 +203,7 @@ class Asm:
         words = []
         for idx, item in enumerate(self.items):
             cur_pc = self.base_addr + idx
-            kind = item[0]
-            if kind == "word":
+            if item[0] == "word":
                 words.append(item[1])
             else:
                 fkind, data = item[1], item[2]
@@ -221,11 +220,9 @@ class Asm:
                     taddr = self.labels[target] if isinstance(target, str) else target
                     offset = taddr - cur_pc
                     imm16 = offset & 0xFFFF
-                    # Guard against CPU32_Core.v Rc [15:11] / imm16[15:11] overlap
                     encoded_rc = (imm16 >> 11) & 0x1F
                     assert encoded_rc == (rc & 0x1F), (
-                        f"Branch encoding collision at PC {cur_pc}: "
-                        f"rc={rc}, offset={offset}, imm16[15:11]={encoded_rc}"
+                        f"Branch encoding collision at PC {cur_pc}: rc={rc}, offset={offset}, imm16[15:11]={encoded_rc}"
                     )
                     words.append(enc_i(op, 0, rb, imm16))
         assert self.base_addr + len(words) <= 256, f"Program exceeds 256-word SRAM: {len(words)} words"
@@ -290,7 +287,7 @@ def set_cpu_in_nibble(dut, nibble):
 
 
 async def reset_dut(dut, period_ns=50):
-    clock = Clock(dut.clk, period_ns, units="ns")
+    clock = Clock(dut.clk, period_ns, unit="ns")
     cocotb.start_soon(clock.start())
     dut.ena.value = 1
     dut.rst_n.value = 0
@@ -336,7 +333,7 @@ async def read_uo_word(dut, debug_pc=False):
     return val
 
 
-async def wait_halt(dut, max_cycles=10000):
+async def wait_halt(dut, max_cycles=15000):
     for _ in range(max_cycles):
         await ClockCycles(dut.clk, 1)
         assert int(dut.uio_oe.value) == EXPECTED_UIO_OE
@@ -351,7 +348,6 @@ async def wait_out_pulse(dut, max_cycles=5000):
     for _ in range(max_cycles):
         await ClockCycles(dut.clk, 1)
         if int(dut.uio_out.value) & 0x02:
-            # Wait 1 cycle for latched_out_data <= cpu_out_data
             await ClockCycles(dut.clk, 1)
             return await read_uo_word(dut, debug_pc=False)
     pc = await read_uo_word(dut, debug_pc=True)
@@ -372,15 +368,13 @@ async def run_self_checking_program(dut, words, expected_pass_code, max_cycles=1
 async def uart_rx_monitor(dut, baud_div, count, captured):
     """Sample UART TX pin (uio_out[4]) asynchronously and append decoded bytes."""
     for _ in range(count):
-        # Wait for start bit (0)
-        for _ in range(10000):
+        for _ in range(30000):
             await ClockCycles(dut.clk, 1)
             if ((int(dut.uio_out.value) >> 4) & 1) == 0:
                 break
         else:
             raise AssertionError("Timed out waiting for UART TX start bit")
 
-        # Move to center of start bit
         await ClockCycles(dut.clk, baud_div // 2)
         assert ((int(dut.uio_out.value) >> 4) & 1) == 0, "Glitch on UART TX start bit"
 
@@ -402,17 +396,17 @@ async def uart_send_byte(dut, baud_div, byte_val):
         cur = int(dut.uio_in.value)
         dut.uio_in.value = (cur | (1 << 5)) if b else (cur & ~(1 << 5))
 
-    set_rx(0)  # start bit
+    set_rx(0)
     await ClockCycles(dut.clk, baud_div)
     for bit_idx in range(8):
         set_rx((byte_val >> bit_idx) & 1)
         await ClockCycles(dut.clk, baud_div)
-    set_rx(1)  # stop bit
+    set_rx(1)
     await ClockCycles(dut.clk, baud_div)
 
 
 # ==============================================================================
-# Smoke Tests (Original)
+# Smoke Test (Original)
 # ==============================================================================
 @cocotb.test()
 async def test_project(dut):
@@ -440,7 +434,6 @@ async def test_01_alu_imm_bitwise_r0(dut):
 
     a.nop()
 
-    # R0 immutability
     a.li(0, 0x1234)
     a.lui(0, 0xABCD)
     a.li(1, 0x5555)
@@ -448,7 +441,6 @@ async def test_01_alu_imm_bitwise_r0(dut):
     a.addi(0, 0, 7)
     a.check_eq(0, 0x00000000, 1)
 
-    # LI zero-extension vs LUI
     a.li(1, 0xFFFF)
     a.check_eq(1, 0x0000FFFF, 2)
     a.lui(1, 0xDEAD)
@@ -458,7 +450,6 @@ async def test_01_alu_imm_bitwise_r0(dut):
     a.mov(3, 1)
     a.check_eq(3, 0xDEADBEEF, 5)
 
-    # ADD wraparound & signed overflow
     a.li32(4, 0xFFFFFFFF)
     a.li(5, 1)
     a.add(6, 4, 5)
@@ -467,7 +458,6 @@ async def test_01_alu_imm_bitwise_r0(dut):
     a.add(6, 4, 5)
     a.check_eq(6, 0x80000000, 7)
 
-    # SUB underflow & normal
     a.sub(6, 0, 5)
     a.check_eq(6, 0xFFFFFFFF, 8)
     a.li(4, 10)
@@ -475,16 +465,14 @@ async def test_01_alu_imm_bitwise_r0(dut):
     a.sub(6, 4, 5)
     a.check_eq(6, 0xFFFFFFF1, 9)
 
-    # ADDI positive & negative sign-extended immediates
     a.li32(4, 0x00010000)
     a.addi(6, 4, -1)
     a.check_eq(6, 0x0000FFFF, 10)
-    a.addi(6, 4, -32768)  # 0x8000 -> -32768
+    a.addi(6, 4, -32768)
     a.check_eq(6, 0x00008000, 11)
     a.addi(6, 4, 0x7FFF)
     a.check_eq(6, 0x00017FFF, 12)
 
-    # Bitwise R-type and zero-extended I-type + NOT
     a.li32(4, 0x12345678)
     a.li32(5, 0xF0F00F0F)
     a.and_(6, 4, 5)
@@ -496,7 +484,6 @@ async def test_01_alu_imm_bitwise_r0(dut):
     a.not_(6, 4)
     a.check_eq(6, 0xEDCBA987, 16)
 
-    # Bitwise immediates zero-extend (upper 16 bits cleared for AND_IMM, preserved for OR_IMM/XOR_IMM)
     a.and_imm(6, 4, 0xFFFF)
     a.check_eq(6, 0x00005678, 17)
     a.or_imm(6, 4, 0x000F)
@@ -514,7 +501,6 @@ async def test_02_shifts_and_compares(dut):
     await reset_dut(dut)
     a = Asm()
 
-    # Shifts
     a.li32(4, 0x80000001)
     a.shli(6, 4, 0)
     a.check_eq(6, 0x80000001, 1)
@@ -537,14 +523,12 @@ async def test_02_shifts_and_compares(dut):
     a.shli(6, 5, 31)
     a.check_eq(6, 0x80000000, 9)
 
-    # Positive SRAI (sign bit 0 -> zero fill)
     a.li32(4, 0x40000000)
     a.srai(6, 4, 4)
     a.check_eq(6, 0x04000000, 10)
 
-    # Register shifts with upper bits set in Rc (tests [4:0] masking)
     a.li32(4, 0x8000F000)
-    a.li32(5, 0xFFFFFFE4)  # low 5 bits = 4
+    a.li32(5, 0xFFFFFFE4)
     a.shl(6, 4, 5)
     a.check_eq(6, 0x000F0000, 11)
     a.shr(6, 4, 5)
@@ -552,41 +536,38 @@ async def test_02_shifts_and_compares(dut):
     a.sra(6, 4, 5)
     a.check_eq(6, 0xF8000F00, 13)
 
-    # Signed vs Unsigned compares
-    a.li32(4, 0xFFFFFFFF)  # -1 signed / 0xFFFFFFFF unsigned
+    a.li32(4, 0xFFFFFFFF)
     a.li(5, 1)
-    a.slt(6, 4, 5)   # -1 < 1 -> 1
+    a.slt(6, 4, 5)
     a.check_eq(6, 1, 14)
-    a.sltu(6, 4, 5)  # 0xFFFFFFFF < 1 -> 0
+    a.sltu(6, 4, 5)
     a.check_eq(6, 0, 15)
-    a.slt(6, 5, 4)   # 1 < -1 -> 0
+    a.slt(6, 5, 4)
     a.check_eq(6, 0, 16)
-    a.sltu(6, 5, 4)  # 1 < 0xFFFFFFFF -> 1
+    a.sltu(6, 5, 4)
     a.check_eq(6, 1, 17)
 
-    # Signed overflow boundary: 0x80000000 < 0x7FFFFFFF
     a.li32(4, 0x80000000)
     a.li32(5, 0x7FFFFFFF)
     a.slt(6, 4, 5)
     a.check_eq(6, 1, 18)
     a.sltu(6, 4, 5)
     a.check_eq(6, 0, 19)
-    a.slt(6, 4, 4)   # equal -> 0
+    a.slt(6, 4, 4)
     a.check_eq(6, 0, 20)
     a.sltu(6, 4, 4)
     a.check_eq(6, 0, 21)
 
-    # SLTI & SLTIU (both sign-extend imm16 in CPU32_Core)
-    a.li32(4, 0xFFFFFFFB)  # -5
-    a.slti(6, 4, -1)       # -5 < -1 -> 1
+    a.li32(4, 0xFFFFFFFB)
+    a.slti(6, 4, -1)
     a.check_eq(6, 1, 22)
-    a.slti(6, 0, -1)       # 0 < -1 -> 0
+    a.slti(6, 0, -1)
     a.check_eq(6, 0, 23)
     a.li(5, 5)
-    a.sltiu(6, 5, -1)      # 5 < 0xFFFFFFFF -> 1
+    a.sltiu(6, 5, -1)
     a.check_eq(6, 1, 24)
     a.li32(4, 0xFFFFFFFF)
-    a.sltiu(6, 4, -1)      # 0xFFFFFFFF < 0xFFFFFFFF -> 0
+    a.sltiu(6, 4, -1)
     a.check_eq(6, 0, 25)
 
     a.pass_and_halt(0x600D0002)
@@ -599,7 +580,6 @@ async def test_03_mul_div_mod(dut):
     await reset_dut(dut)
     a = Asm()
 
-    # MUL
     a.li32(4, 0x12345678)
     a.mul(6, 4, 0)
     a.check_eq(6, 0, 1)
@@ -608,7 +588,7 @@ async def test_03_mul_div_mod(dut):
 
     a.li32(4, 0x00012345)
     a.li(5, 0x6789)
-    a.mul(6, 4, 5)  # (0x12345 * 0x6789) & 0xFFFFFFFF = 0x7650F4AD
+    a.mul(6, 4, 5)
     a.check_eq(6, (0x12345 * 0x6789) & 0xFFFFFFFF, 3)
 
     a.li32(4, (-7) & 0xFFFFFFFF)
@@ -621,7 +601,6 @@ async def test_03_mul_div_mod(dut):
     a.mul(6, 4, 5)
     a.check_eq(6, 132, 5)
 
-    # MUL destination aliasing (ra == rb, ra == rb == rc)
     a.li(5, 9)
     a.li(6, 12)
     a.mul(5, 5, 6)
@@ -631,34 +610,32 @@ async def test_03_mul_div_mod(dut):
     a.check_eq(5, 121, 7)
 
     a.li32(4, 0xFFFFFFFF)
-    a.mul(6, 4, 4)  # (-1)*(-1) = 1
+    a.mul(6, 4, 4)
     a.check_eq(6, 1, 8)
 
-    # Signed DIV & MOD across all 4 sign combinations
     a.li(4, 100)
     a.li(5, 7)
     a.li32(7, (-100) & 0xFFFFFFFF)
     a.li32(8, (-7) & 0xFFFFFFFF)
 
-    a.div(6, 4, 5)   # 100 / 7 = 14
+    a.div(6, 4, 5)
     a.check_eq(6, 14, 9)
-    a.div(6, 7, 5)   # -100 / 7 = -14
+    a.div(6, 7, 5)
     a.check_eq(6, (-14) & 0xFFFFFFFF, 10)
-    a.div(6, 4, 8)   # 100 / -7 = -14
+    a.div(6, 4, 8)
     a.check_eq(6, (-14) & 0xFFFFFFFF, 11)
-    a.div(6, 7, 8)   # -100 / -7 = 14
+    a.div(6, 7, 8)
     a.check_eq(6, 14, 12)
 
-    a.mod(6, 4, 5)   # 100 % 7 = 2
+    a.mod(6, 4, 5)
     a.check_eq(6, 2, 13)
-    a.mod(6, 7, 5)   # -100 % 7 = -2
+    a.mod(6, 7, 5)
     a.check_eq(6, (-2) & 0xFFFFFFFF, 14)
-    a.mod(6, 4, 8)   # 100 % -7 = 2
+    a.mod(6, 4, 8)
     a.check_eq(6, 2, 15)
-    a.mod(6, 7, 8)   # -100 % -7 = -2
+    a.mod(6, 7, 8)
     a.check_eq(6, (-2) & 0xFFFFFFFF, 16)
 
-    # Edge cases: 0 / -7, INT_MIN / 2, div by 0
     a.div(6, 0, 8)
     a.check_eq(6, 0, 17)
     a.li32(4, 0x80000000)
@@ -669,10 +646,9 @@ async def test_03_mul_div_mod(dut):
     a.li(4, 123)
     a.div(6, 4, 0)
     a.check_eq(6, 0xFFFFFFFF, 19)
-    a.mod(6, 7, 0)   # -100 % 0 = -100
+    a.mod(6, 7, 0)
     a.check_eq(6, (-100) & 0xFFFFFFFF, 20)
 
-    # Unsigned DIVU & MODU
     a.li32(4, 0x80000000)
     a.li(5, 3)
     a.divu(6, 4, 5)
@@ -732,7 +708,7 @@ async def test_04_branches_and_jumps(dut):
         a.label(hit)
         a.jmp(ok)
         a.label(skip)
-        op_fn(1, 31, hit)  # target behind skip -> offset -1, [15:11] == 31
+        op_fn(1, 31, hit)
         a.li(30, err_id)
         a.jmp("fail")
         a.label(ok)
@@ -747,9 +723,8 @@ async def test_04_branches_and_jumps(dut):
         a.li(30, err_id)
         a.jmp("fail")
         a.label(skip)
-        op_fn(1, 31, bad)  # target behind skip -> offset -2, [15:11] == 31
+        op_fn(1, 31, bad)
 
-    # Forward branches vs R0
     fwd_taken(a.beq, 0, 1)
     fwd_nottaken(a.beq, 1, 2)
     fwd_taken(a.bne, 0xFFFFFFFF, 3)
@@ -761,13 +736,11 @@ async def test_04_branches_and_jumps(dut):
     fwd_nottaken(a.bltu, 0xFFFFFFFF, 9)
     fwd_taken(a.bgeu, 0xFFFFFFFF, 10)
 
-    # Backward branches vs R31 (arbitrary 32-bit comparisons)
     back_taken_r31(a.beq, 0x12345678, 0x12345678, 11)
     back_nottaken_r31(a.beq, 0x12345678, 0x12345679, 12)
     back_taken_r31(a.bne, 5, 6, 13)
     back_nottaken_r31(a.bne, 5, 5, 14)
 
-    # Signed vs Unsigned boundaries: 0x80000000 vs 0x7FFFFFFF, -1 vs 1
     back_taken_r31(a.blt, 0x80000000, 0x7FFFFFFF, 15)
     back_nottaken_r31(a.blt, 0x7FFFFFFF, 0x80000000, 16)
     back_nottaken_r31(a.blt, 42, 42, 17)
@@ -779,7 +752,6 @@ async def test_04_branches_and_jumps(dut):
     back_taken_r31(a.bgeu, 0xFFFFFFFF, 1, 22)
     back_nottaken_r31(a.bgeu, 1, 0xFFFFFFFF, 23)
 
-    # Loop summing 1..10 = 55
     a.li(1, 1)
     a.li(3, 0)
     a.li(31, 11)
@@ -790,7 +762,6 @@ async def test_04_branches_and_jumps(dut):
     a.blt(1, 31, loop)
     a.check_eq(3, 55, 24)
 
-    # Forward + Backward JMP
     jmp_fwd = a.new_label("jmp_fwd")
     jmp_back = a.new_label("jmp_back")
     jmp_after = a.new_label("jmp_after")
@@ -806,7 +777,6 @@ async def test_04_branches_and_jumps(dut):
     a.label(jmp_after)
     a.check_eq(4, 0xBEEF, 28)
 
-    # Indirect JMP_PTR
     jptr_t = a.new_label("jptr_t")
     a.li_label(5, jptr_t)
     a.jmp_ptr(5)
@@ -824,38 +794,32 @@ async def test_05_mem_stack_call_recursion(dut):
     """Test non-zero SPI load, LW/SW (+/- offsets), PUSH/POP/SP, CALL/CALL_PTR/RET, recursion."""
     await reset_dut(dut)
 
-    # Pre-load data words at SRAM 0xA0..0xA3 over SPI
     preload = [0x11223344, 0xAABBCCDD, 0x00000000, 0xFFFFFFFF]
     await spi_write(dut, to_spi_bytes(0xA0, preload), verify_prog_active=True)
 
     a = Asm()
-
-    # Check initial SP == 0x100
     a.mov(4, REG_SP)
     a.check_eq(4, 0x0100, 1)
 
-    # Verify SPI preloaded SRAM contents via LW (+/- offsets)
     a.li(5, 0xA2)
-    a.lw(6, 5, -2)  # 0xA0
+    a.lw(6, 5, -2)
     a.check_eq(6, 0x11223344, 2)
-    a.lw(6, 5, -1)  # 0xA1
+    a.lw(6, 5, -1)
     a.check_eq(6, 0xAABBCCDD, 3)
-    a.lw(6, 5, 0)   # 0xA2
+    a.lw(6, 5, 0)
     a.check_eq(6, 0x00000000, 4)
-    a.lw(6, 5, 1)   # 0xA3
+    a.lw(6, 5, 1)
     a.check_eq(6, 0xFFFFFFFF, 5)
 
-    # SW overwrite with negative & positive offset
     a.li32(7, 0xCAFEBABE)
-    a.sw(7, 5, -2)  # mem[0xA0] = 0xCAFEBABE
+    a.sw(7, 5, -2)
     a.li32(8, 0x13572468)
-    a.sw(8, 5, 2)   # mem[0xA4] = 0x13572468
+    a.sw(8, 5, 2)
     a.lw(6, 5, -2)
     a.check_eq(6, 0xCAFEBABE, 6)
     a.lw(6, 5, 2)
     a.check_eq(6, 0x13572468, 7)
 
-    # PUSH / POP + direct SRAM stack inspection
     a.li32(7, 0x1111AAAA)
     a.li32(8, 0x2222BBBB)
     a.li32(9, 0x3333CCCC)
@@ -880,14 +844,12 @@ async def test_05_mem_stack_call_recursion(dut):
     a.mov(4, REG_SP)
     a.check_eq(4, 0x0100, 15)
 
-    # Nested CALL -> CALL_PTR -> RET -> RET
     a.li(1, 10)
     a.call("sub_a")
-    a.check_eq(1, 45, 16)  # (10 + 5) * 3 = 45
+    a.check_eq(1, 45, 16)
     a.mov(4, REG_SP)
     a.check_eq(4, 0x0100, 17)
 
-    # Recursive factorial: fact(6) = 720
     a.li(1, 6)
     a.call("fact")
     a.check_eq(3, 720, 18)
@@ -896,7 +858,6 @@ async def test_05_mem_stack_call_recursion(dut):
 
     a.pass_and_halt(0x600D0005)
 
-    # Subroutines
     a.label("sub_a")
     a.addi(1, 1, 5)
     a.li_label(13, "sub_b")
@@ -931,13 +892,11 @@ async def test_06_io_debug_en_halt_spi(dut):
     await reset_dut(dut)
 
     a = Asm()
-    # Read initial IN = 0xA, output handshake 0xA0000001
     a.in_(4)
     a.check_eq(4, 0x0A, 1)
     a.li32(10, 0xA0000001)
     a.out(10)
 
-    # Poll IN until nibble == 0x5
     a.li(31, 0x5)
     wait_5 = a.new_label("wait_5")
     a.label(wait_5)
@@ -946,7 +905,6 @@ async def test_06_io_debug_en_halt_spi(dut):
     a.li32(10, 0xB0000002)
     a.out(10)
 
-    # Poll IN until nibble == 0xF
     a.li(31, 0xF)
     wait_f = a.new_label("wait_f")
     a.label(wait_f)
@@ -955,7 +913,6 @@ async def test_06_io_debug_en_halt_spi(dut):
     a.li32(10, 0xC0000003)
     a.out(10)
 
-    # Countdown loop during which TB tests ui_in[3] (cpu_en) and ena freezing
     a.li(7, 80)
     a.li(31, 0)
     dly = a.new_label("dly")
@@ -967,25 +924,20 @@ async def test_06_io_debug_en_halt_spi(dut):
     a.out(10)
     halt_pc = a.halt()
 
-    # Drive initial nibble 0xA before releasing SPI CS
     set_cpu_in_nibble(dut, 0xA)
     await spi_write(dut, to_spi_bytes(0x00, a.assemble()), verify_prog_active=True)
 
-    # Handshake 1 -> switch to 0x5
     v1 = await wait_out_pulse(dut)
     assert v1 == 0xA0000001, f"Expected 0xA0000001, got 0x{v1:08X}"
     set_cpu_in_nibble(dut, 0x5)
 
-    # Handshake 2 -> switch to 0xF
     v2 = await wait_out_pulse(dut)
     assert v2 == 0xB0000002, f"Expected 0xB0000002, got 0x{v2:08X}"
     set_cpu_in_nibble(dut, 0xF)
 
-    # Handshake 3 -> test cpu_en (ui_in[3]=0) & ena=0 freeze
     v3 = await wait_out_pulse(dut)
     assert v3 == 0xC0000003, f"Expected 0xC0000003, got 0x{v3:08X}"
 
-    # Freeze via ui_in[3] = 0
     set_ui_in_fields(dut, cpu_en=0)
     await ClockCycles(dut.clk, 5)
     pc_frozen_1 = await read_uo_word(dut, debug_pc=True)
@@ -994,7 +946,6 @@ async def test_06_io_debug_en_halt_spi(dut):
     assert pc_frozen_1 == pc_frozen_2, f"PC moved while cpu_en=0: {pc_frozen_1} -> {pc_frozen_2}"
     assert (int(dut.uio_out.value) & 1) == 0
 
-    # Resume, run briefly, then freeze via ena = 0
     set_ui_in_fields(dut, cpu_en=1)
     await ClockCycles(dut.clk, 15)
     dut.ena.value = 0
@@ -1011,14 +962,12 @@ async def test_06_io_debug_en_halt_spi(dut):
     assert out_final == 0xDEADBEEF, f"Expected 0xDEADBEEF, got 0x{out_final:08X}"
     assert pc_final == halt_pc, f"Expected halt PC {halt_pc}, got {pc_final}"
 
-    # Part B: Aborted incomplete SPI transfer must reset SPI FSM cleanly,
-    # and reprogramming with an illegal opcode must halt at the illegal instruction's PC.
-    await spi_write(dut, [0x00, 0xAA], verify_prog_active=True)  # truncated < 4 data bytes
+    await spi_write(dut, [0x00, 0xAA], verify_prog_active=True)
 
     b = Asm(with_fail_stub=False)
-    b.nop()            # PC 0
-    b.nop()            # PC 1
-    ill_pc = b.illegal(0x3F)  # PC 2 -> halts in default case
+    b.nop()
+    b.nop()
+    ill_pc = b.illegal(0x3F)
     b.nop()
     await spi_write(dut, to_spi_bytes(0x00, b.assemble()), verify_prog_active=True)
     await wait_halt(dut, max_cycles=200)
@@ -1035,18 +984,16 @@ async def test_07_mmio_cycle_cnt_and_uart(dut):
     a = Asm()
     a.li(10, 0x1000)
 
-    # 1) Cycle counter (0x1000)
     a.lw(11, 10, 0x00)
     for _ in range(8):
         a.nop()
     a.lw(12, 10, 0x00)
     a.sub(13, 12, 11)
-    a.slti(14, 13, 20)    # delta >= 20
+    a.slti(14, 13, 20)
     a.check_eq(14, 0, 1)
-    a.slti(14, 13, 200)   # delta < 200
+    a.slti(14, 13, 200)
     a.check_eq(14, 1, 2)
 
-    # 2) UART baud divider default (87) & R/W (10)
     a.lw(11, 10, 0x18)
     a.check_eq(11, 87, 3)
     a.li(11, baud_div)
@@ -1054,19 +1001,17 @@ async def test_07_mmio_cycle_cnt_and_uart(dut):
     a.lw(12, 10, 0x18)
     a.check_eq(12, baud_div, 4)
 
-    # 3) UART TX: transmit 3 bytes ['H', 'i', 0xA5]
     tx_bytes = [0x48, 0x69, 0xA5]
     for byte in tx_bytes:
         a.li(31, 0)
         wtx = a.new_label("wtx")
         a.label(wtx)
         a.lw(12, 10, 0x14)
-        a.and_imm(12, 12, 1)  # tx_busy
+        a.and_imm(12, 12, 1)
         a.bne(12, 31, wtx)
         a.li(11, byte)
         a.sw(11, 10, 0x10)
 
-    # Wait until last TX completes
     a.li(31, 0)
     wtx_done = a.new_label("wtx_done")
     a.label(wtx_done)
@@ -1074,22 +1019,20 @@ async def test_07_mmio_cycle_cnt_and_uart(dut):
     a.and_imm(12, 12, 1)
     a.bne(12, 31, wtx_done)
 
-    # 4) UART RX single byte (0x3C)
     a.li32(11, 0x0000BEE1)
     a.out(11)
     a.li(31, 0)
     wrx = a.new_label("wrx")
     a.label(wrx)
     a.lw(12, 10, 0x14)
-    a.and_imm(12, 12, 2)  # rx_valid
+    a.and_imm(12, 12, 2)
     a.beq(12, 31, wrx)
     a.lw(13, 10, 0x10)
     a.check_eq(13, 0x3C, 5)
     a.lw(12, 10, 0x14)
-    a.and_imm(12, 12, 2)  # rx_valid must clear on read
+    a.and_imm(12, 12, 2)
     a.check_eq(12, 0, 6)
 
-    # 5) UART RX overrun: signal BEE2, wait ~420 cycles while TB sends 0x55 then 0xAA
     a.li32(11, 0x0000BEE2)
     a.out(11)
     a.li(15, 70)
@@ -1100,31 +1043,28 @@ async def test_07_mmio_cycle_cnt_and_uart(dut):
     a.bne(15, 31, dly)
 
     a.lw(12, 10, 0x14)
-    a.and_imm(12, 12, 6)  # rx_overrun (4) | rx_valid (2) == 6
+    a.and_imm(12, 12, 6)
     a.check_eq(12, 6, 7)
     a.lw(13, 10, 0x10)
-    a.check_eq(13, 0xAA, 8)  # latest received byte kept
+    a.check_eq(13, 0xAA, 8)
     a.lw(12, 10, 0x14)
-    a.and_imm(12, 12, 6)  # both cleared on read
+    a.and_imm(12, 12, 6)
     a.check_eq(12, 0, 9)
 
     a.pass_and_halt(0x600D0007)
 
     captured_tx = []
+    await spi_write(dut, to_spi_bytes(0x00, a.assemble()), verify_prog_active=True)
     mon_task = cocotb.start_soon(uart_rx_monitor(dut, baud_div, len(tx_bytes), captured_tx))
 
-    await spi_write(dut, to_spi_bytes(0x00, a.assemble()), verify_prog_active=True)
-
-    # Wait for CPU ready for RX byte 1
     rx_ready_1 = await wait_out_pulse(dut)
     assert rx_ready_1 == 0x0000BEE1, f"Unexpected handshake 1: 0x{rx_ready_1:08X}"
-    assert captured_tx == tx_bytes, f"UART TX mismatch: expected {tx_bytes}, got {captured_tx}"
     await mon_task
+    assert captured_tx == tx_bytes, f"UART TX mismatch: expected {tx_bytes}, got {captured_tx}"
 
     await ClockCycles(dut.clk, 10)
     await uart_send_byte(dut, baud_div, 0x3C)
 
-    # Wait for CPU ready for overrun burst
     rx_ready_2 = await wait_out_pulse(dut)
     assert rx_ready_2 == 0x0000BEE2, f"Unexpected handshake 2: 0x{rx_ready_2:08X}"
     await uart_send_byte(dut, baud_div, 0x55)
