@@ -12,6 +12,8 @@ This project is sponsored by Hack Club ASIC (a program helping high school stude
 <img width="10758" height="7370" alt="gds_render" src="https://github.com/user-attachments/assets/6be2cef8-77ad-4356-ae0f-35df62c1305e" />
 
 
+<img width="3840" height="2160" alt="gds_render" src="https://cdn.hackclub.com/01a29c76-a5c2-75bc-b14c-41978662b92e/topView.png" />
+
 
 # ARCHITECTURE 
 
